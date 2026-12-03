@@ -1,0 +1,709 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{babel}\babelprovide[import,main]{spanish}\setlocalecaption{spanish}{table}{Tabla}\setlocalecaption{spanish}{listtable}{Índice de tablas}
+\usepackage{lmodern}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs,longtable,array,tabularx}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{adjustbox}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{caption}
+\usepackage[hidelinks]{hyperref}
+\usepackage{listings}
+\usepackage{fancyhdr}
+\setlength{\parskip}{0.45em}
+\setlength{\parindent}{0pt}\setlength{\emergencystretch}{3em}
+\captionsetup{font=small,labelfont=bf}
+\newtheorem{prop}{Proposición}
+\lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,frame=single,columns=fullflexible,
+  literate={á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1 {ñ}{{\~n}}1 {Á}{{\'A}}1 {É}{{\'E}}1 {Ó}{{\'O}}1 {→}{{$\to$}}1}
+\pagestyle{fancy}\fancyhf{}
+\lhead{\small Análisis y Diseño de Algoritmos II}\rhead{\small Proyecto final -- SODAH}\cfoot{\thepage}
+\newcommand{\ICP}{\mathrm{ICP}}
+
+\begin{document}
+\begin{titlepage}
+\centering
+\vspace*{1.5cm}
+{\large Análisis y Diseño de Algoritmos II\par}
+\vspace{1.2cm}
+{\LARGE\bfseries Sistema de Optimización para la Distribución\\[4pt] de Ayudas Humanitarias (SODAH)\par}
+\vspace{0.6cm}
+{\large Informe técnico del proyecto final\par}
+\vspace{2.2cm}
+\begin{tabular}{l}
+\textbf{Integrantes:}\\
+\quad Michael Pérez González -- 2266121-3743\\
+\quad Johan Sebastián Laverde -- 2266278\\[10pt]
+\textbf{Fecha:} diciembre de 2026
+\end{tabular}
+\vfill
+\begin{minipage}{0.85\textwidth}\small
+\textbf{Resumen.} Desarrollamos una aplicación de escritorio con interfaz gráfica que recibe un escenario
+de emergencia (centros de almacenamiento, tipos de ayuda, zonas afectadas, prioridades y rutas), construye
+automáticamente un modelo de programación lineal entera mixta, lo resuelve con un solver (HiGHS o CBC a
+través de PuLP) y presenta una propuesta de distribución que maximiza un \emph{Índice de Cobertura
+Ponderada} y, entre las soluciones de máxima cobertura, minimiza el costo de transporte. El sistema admite
+demanda parcialmente insatisfecha, ayudas divisibles e indivisibles, rutas bloqueadas, incompatibilidades
+ayuda--ruta, coberturas mínimas, reservas de inventario, presupuesto de transporte y capacidades de
+recepción. Lo probamos con instancias de 32 a 7\,461 variables y analizamos manualmente, con
+Branch and Bound, una instancia reducida.
+\end{minipage}
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+%=====================================================================
+\section{Descripción del problema}
+Durante una emergencia hay varios centros de almacenamiento con inventarios limitados de distintos tipos de
+ayuda (kits de mercado, agua, kits de aseo, etc.) y varias zonas afectadas que necesitan cantidades
+diferentes de cada ayuda. Los envíos viajan por rutas centro$\to$zona que pueden estar disponibles o
+bloqueadas, que tienen un costo proporcional a la carga y una capacidad máxima. Cada centro tiene, además,
+una capacidad máxima de despacho. En general \emph{los recursos no alcanzan} para cubrir toda la
+necesidad, de modo que hay que decidir:
+\begin{itemize}[nosep]
+\item cuánto enviar de cada tipo de ayuda, desde cada centro, a cada zona;
+\item qué parte de la demanda de cada zona queda sin atender;
+\end{itemize}
+de forma que se cubra la mayor cantidad posible de necesidades, dando más relevancia a las zonas con mayor
+prioridad, respetando todas las limitaciones operativas y, a igualdad de cobertura, gastando lo menos posible
+en transporte.
+
+El problema es una variante de un \textbf{problema de transporte multiproducto con capacidades compartidas}:
+los distintos tipos de ayuda comparten la capacidad de despacho de los centros y la capacidad de las rutas
+(medidas en unidades de carga), y la oferta puede ser menor que la demanda.
+
+%=====================================================================
+\section{Supuestos}
+\begin{enumerate}[label=S\arabic*.]
+\item \textbf{Horizonte de una sola decisión.} El modelo decide un único despacho (un ``turno'' de
+distribución); no modela varios periodos ni tiempos de viaje.
+\item \textbf{Unidades.} Inventarios, demandas y envíos se miden en \emph{unidades} de cada ayuda (kits,
+bidones, \dots). Las capacidades de despacho, de las rutas y de recepción se miden en \emph{unidades de
+carga} (por ejemplo kg). Cada tipo $k$ tiene un peso unitario $p_k$ que convierte unidades en carga.
+\item \textbf{Costo lineal.} El costo de una ruta es proporcional a la carga transportada:
+$c_{cz}$ por unidad de carga. No hay costos fijos por usar una ruta.
+\item \textbf{Ruta directa.} Cada envío va directamente de un centro a una zona; no hay transbordos.
+Si un par (centro, zona) no tiene ruta registrada, se interpreta como que no existe ruta.
+\item \textbf{Centros inactivos} no despachan; \textbf{rutas bloqueadas} no transportan.
+\item \textbf{Demanda determinística.} La demanda registrada es la necesidad conocida al momento de decidir.
+Atender por encima de la demanda no aporta valor, por eso se prohíbe.
+\item \textbf{Prioridades.} Cada zona tiene un nivel de prioridad con un peso numérico $w>0$ definido por el
+usuario. Opcionalmente cada tipo de ayuda tiene una importancia $\beta_k\ge 0$ (prioridad diferenciada por
+tipo).
+\item \textbf{Divisibilidad.} Un tipo marcado como indivisible (kits) se modela con variables enteras; uno
+divisible (p.\,ej.\ litros de agua a granel) con variables continuas.
+\item \textbf{Reserva y cobertura mínima} son exigencias duras: si no pueden cumplirse el modelo es
+infactible y el sistema lo diagnostica.
+\end{enumerate}
+
+%=====================================================================
+\section{Conjuntos e índices}
+\begin{center}\begin{tabular}{p{2.6cm}p{11.6cm}}\toprule
+Símbolo & Significado\\\midrule
+$C$, índice $c$ & Centros de almacenamiento \emph{activos}.\\
+$Z$, índice $z$ & Zonas afectadas (o grupos poblacionales caracterizados).\\
+$K$, índice $k$ & Tipos de ayuda humanitaria. $K^{E}\subseteq K$: tipos indivisibles (enteros).\\
+$Q$, índice $q$ & Niveles de prioridad (p.\,ej.\ Crítica, Alta, Media, Baja). $\pi(z)\in Q$ es la prioridad de la zona $z$.\\
+$R\subseteq C\times Z$ & Rutas utilizables: registradas, disponibles (no bloqueadas), de centro activo y con capacidad $>0$.\\
+$P_{cz}\subseteq K$ & Tipos de ayuda prohibidos (incompatibles) en la ruta $(c,z)$.\\
+$A\subseteq C\times Z\times K$ & Arcos válidos: $A=\{(c,z,k): (c,z)\in R,\ k\notin P_{cz},\ \tilde I_{ck}>0,\ d_{zk}>0\}$.\\
+$D^{+}\subseteq Z\times K$ & Pares con demanda positiva: $\{(z,k): d_{zk}>0\}$.\\
+\bottomrule\end{tabular}\end{center}
+Ningún conjunto tiene tamaño fijo en el código: todos se construyen a partir de los datos cargados.
+
+%=====================================================================
+\section{Parámetros}
+\begin{center}\begin{longtable}{p{2.3cm}p{9.2cm}p{2.6cm}}\toprule
+Parámetro & Significado & Unidad\\\midrule\endhead
+$I_{ck}$ & Inventario del centro $c$ de la ayuda $k$ & unidades\\
+$S_{ck}$ & Reserva mínima que el centro $c$ debe conservar de $k$ (adicional) & unidades\\
+$\tilde I_{ck}$ & Inventario utilizable $\max\{0, I_{ck}-S_{ck}\}$ & unidades\\
+$D_c$ & Capacidad máxima de despacho del centro $c$ & carga\\
+$U_{cz}$ & Capacidad máxima de transporte de la ruta $(c,z)$ & carga\\
+$c_{cz}$ & Costo de transporte por unidad de carga en la ruta $(c,z)$ & \$/carga\\
+$d_{zk}$ & Demanda de la zona $z$ por la ayuda $k$ & unidades\\
+$p_k$ & Peso unitario de la ayuda $k$ & carga/unidad\\
+$w_q$, $w_z$ & Peso del nivel de prioridad $q$; $w_z:=w_{\pi(z)}$ & --\\
+$\beta_k$ & Importancia del tipo de ayuda $k$ (por defecto 1) & --\\
+$m_z$ & Cobertura mínima exigida en la zona $z$ ($0\le m_z\le1$) (adicional) & fracción\\
+$R_z$ & Capacidad de recepción de la zona $z$ (opcional) (adicional) & carga\\
+$B$ & Presupuesto máximo de transporte (opcional) (adicional) & \$\\
+$T_k$ & Demanda total de la ayuda $k$: $T_k=\sum_{z} d_{zk}$ & unidades\\
+$a_{zk}$ & Valor de una unidad de $k$ entregada en $z$: $a_{zk}=w_z\,\beta_k/T_k$ & --\\
+$N$ & Constante de normalización $N=\sum_{z,k} a_{zk} d_{zk}$ & --\\
+$\tilde a_{zk}$ & Valor normalizado $\tilde a_{zk}=a_{zk}/N$ (así $\sum_{z,k}\tilde a_{zk}d_{zk}=1$) & --\\
+\bottomrule\end{longtable}\end{center}
+
+%=====================================================================
+\section{Variables de decisión y dominio}
+\begin{align*}
+x_{czk} &: \text{unidades de la ayuda } k \text{ enviadas del centro } c \text{ a la zona } z, & (c,z,k)&\in A,\\
+&\quad x_{czk}\in\mathbb{Z}_{\ge 0} \text{ si } k\in K^{E},\qquad x_{czk}\in\mathbb{R}_{\ge0}\text{ si } k\notin K^{E}.\\
+u_{zk} &: \text{unidades de demanda de } k \text{ en } z \text{ que quedan SIN atender}, & (z,k)&\in D^{+},\quad u_{zk}\in\mathbb{R}_{\ge0}.
+\end{align*}
+Además, como preprocesamiento se fijan las cotas $0\le x_{czk}\le\min\{\tilde I_{ck},\,d_{zk}\}$ (redondeada
+hacia abajo si $k$ es entera) y $0\le u_{zk}\le d_{zk}$. Estas cotas no cambian el conjunto factible (se
+deducen de R1 y R5) pero ayudan al solver.
+
+\textbf{¿Por qué existen variables $u$?} El enunciado pide representar explícitamente la demanda no
+atendida. Con $u_{zk}$ la ecuación de balance (R5) se escribe como igualdad, la cantidad no atendida queda
+visible en la solución y la función objetivo puede expresarse como ``minimizar la necesidad insatisfecha
+ponderada''. Como en el óptimo $u_{zk}=d_{zk}-\sum_c x_{czk}$ y $d_{zk}$ es entero, $u_{zk}$ toma valores
+enteros cuando $k$ es indivisible aunque la declaremos continua.
+
+%=====================================================================
+\section{Función objetivo}
+\subsection{Objetivo principal: máxima cobertura ponderada (fase 1)}
+\[
+\boxed{\ \min\ V=\sum_{(z,k)\in D^{+}}\tilde a_{zk}\,u_{zk}\ }
+\qquad\Longleftrightarrow\qquad
+\max\ \ICP = 1-V=\sum_{(c,z,k)\in A}\tilde a_{zk}\,x_{czk}.
+\]
+La equivalencia se obtiene sustituyendo $u_{zk}=d_{zk}-\sum_c x_{czk}$ y usando
+$\sum\tilde a_{zk}d_{zk}=1$. Llamamos al valor $\ICP\in[0,1]$ \textbf{Índice de Cobertura Ponderada}: vale
+1 (100\,\%) si se atiende toda la demanda y 0 si no se envía nada. Equivalentemente,
+\[
+\ICP=\frac{1}{N}\sum_{k\in K}\beta_k\sum_{z\in Z} w_z\,\frac{y_{zk}}{T_k},\qquad y_{zk}=\sum_c x_{czk},
+\]
+es decir, un promedio ponderado (por prioridad de zona e importancia del tipo) de la fracción atendida de
+cada tipo de ayuda.
+
+\subsection{Objetivo secundario: mínimo costo (fase 2, método lexicográfico)}
+Sea $V^{*}$ el valor óptimo de la fase 1. Se resuelve
+\[
+\min\ \sum_{(c,z,k)\in A} c_{cz}\,p_k\,x_{czk}\quad\text{s.a. todas las restricciones y}\quad
+\sum\tilde a_{zk}u_{zk}\le V^{*}+\delta,\qquad \delta=10^{-4}\,\tilde a_{\min},
+\]
+donde $\tilde a_{\min}$ es el menor coeficiente positivo. Así la cobertura obtenida en la fase 1 \emph{no se
+sacrifica} para ahorrar costo: el costo sólo decide entre soluciones con la misma cobertura (desempate).
+La tolerancia $\delta$ es la diezmilésima parte del valor de una unidad de la ayuda menos valiosa, sólo
+para absorber errores numéricos del solver.
+
+\subsection{Alternativa implementada: objetivo ponderado}
+También ofrecemos un solo objetivo
+$\min\ V+\varepsilon\,\tilde a_{\min}\,\dfrac{\sum c_{cz}p_kx_{czk}}{C_{\max}}$, con
+$C_{\max}=\sum_c D_c\max_z c_{cz}$ (cota superior del costo total) y $0<\varepsilon<1$.
+
+\begin{prop}[pérdida máxima de cobertura del método ponderado]
+Si $\hat x$ es óptimo del modelo ponderado y $V^{*}$ es el óptimo de la fase 1, entonces
+$V(\hat x)-V^{*}\le\varepsilon\,\tilde a_{\min}$.
+\end{prop}
+\begin{proof}
+Sea $x^{*}$ óptimo de la fase 1. Como el término de costo está entre 0 y $\varepsilon\tilde a_{\min}$
+(porque $0\le\text{costo}\le C_{\max}$), por optimalidad de $\hat x$:
+\[
+V(\hat x)\ \le\ V(\hat x)+\varepsilon\tilde a_{\min}\frac{\mathrm{costo}(\hat x)}{C_{\max}}
+\ \le\ V(x^{*})+\varepsilon\tilde a_{\min}\frac{\mathrm{costo}(x^{*})}{C_{\max}}\ \le\ V^{*}+\varepsilon\tilde a_{\min}.\qedhere
+\]
+\end{proof}
+Es decir, el método ponderado pierde, a lo sumo, una fracción $\varepsilon$ del valor de una unidad de la
+ayuda menos valiosa. Por defecto usamos el lexicográfico porque es exacto y más fácil de explicar; en los
+experimentos (Sección~\ref{sec:metodos}) comparamos ambos.
+
+\subsection{Cómo influyen las prioridades (justificación matemática)}\label{sec:prioridades}
+Cada unidad de ayuda $k$ entregada en la zona $z$ aporta $\tilde a_{zk}=w_z\beta_k/(N\,T_k)$ a la
+función objetivo. Las decisiones de diseño se justifican con tres propiedades:
+
+\begin{prop}[intercambio: la prioridad mayor se atiende primero]
+Sean $z_1,z_2$ dos zonas con $w_{z_1}>w_{z_2}$ y una misma ayuda $k$. Si en una solución factible se puede
+trasladar una cantidad $\theta>0$ de $k$ de $z_2$ a $z_1$ sin violar restricciones, el objetivo mejora en
+$\theta\,\beta_k(w_{z_1}-w_{z_2})/(N T_k)>0$. Por lo tanto, en el óptimo no existe ninguna unidad entregada a
+una zona de menor prioridad que pudiera haberse entregado a una zona de mayor prioridad con demanda
+pendiente.
+\end{prop}
+La prueba es inmediata a partir de la linealidad del objetivo. Así se cumple la condición 7 del enunciado:
+las zonas de mayor prioridad tienen mayor relevancia.
+
+\begin{prop}[los pesos también cuantifican compromisos]
+Cuando hay recursos compartidos medidos en carga (despacho, rutas, recepción), el valor que aporta cada
+unidad de carga usada para llevar $k$ a $z$ es $\tilde a_{zk}/p_k$. En la relajación lineal, el solver
+asigna la carga escasa a los pares (zona, ayuda) con mayor valor por unidad de recurso (interpretación de
+los precios duales). Por eso los \emph{valores} de los pesos importan, no sólo su orden: con pesos
+$4:2$, una unidad para una zona crítica vale lo mismo que dos unidades para una zona media.
+\end{prop}
+
+\begin{prop}[invariancia a la unidad de medida]
+Si la ayuda $k$ se mide en otra unidad (p.\,ej.\ litros en vez de bidones de 20 L), todas sus cantidades se
+multiplican por una constante $\lambda>0$: $d_{zk}\to\lambda d_{zk}$, $x\to\lambda x$,
+$T_k\to\lambda T_k$. Entonces $a_{zk}x_{czk}=w_z\beta_k x_{czk}/T_k$ no cambia y el $\ICP$ tampoco.
+\end{prop}
+Esta es la razón para dividir por $T_k$: sin la normalización, un tipo medido en números grandes (litros)
+dominaría la función objetivo sólo por su unidad de medida. Con ella, todos los tipos de ayuda pesan lo
+mismo (si $\beta_k=1$) y dentro de cada tipo cada unidad vale según la prioridad de la zona. Dividir por
+$N$ sólo cambia la escala (no las decisiones) y permite leer el objetivo como un porcentaje.
+
+\textbf{Consecuencia y límite.} Por la Proposición 2, ante escasez severa las zonas de menor prioridad
+pueden quedar con cobertura 0 (lo vimos en los experimentos). Si se considera inaceptable, el usuario usa
+la restricción adicional de \emph{cobertura mínima} $m_z$, que garantiza un piso de atención a cualquier
+zona. Una alternativa que dejamos como trabajo futuro es un criterio max--min de equidad.
+
+%=====================================================================
+\section{Restricciones}
+\subsection{Restricciones mínimas del enunciado}
+\begin{align}
+\sum_{z:(c,z,k)\in A} x_{czk} &\le \tilde I_{ck}=I_{ck}-S_{ck} && \forall c\in C,\ k\in K \tag{R1}\\
+\sum_{(z,k):(c,z,k)\in A} p_k\,x_{czk} &\le D_c && \forall c\in C \tag{R2}\\
+\sum_{k:(c,z,k)\in A} p_k\,x_{czk} &\le U_{cz} && \forall (c,z)\in R \tag{R3}\\
+x_{czk} &= 0 \quad(\text{la variable no se crea}) && \forall (c,z)\notin R \tag{R4}\\
+\sum_{c:(c,z,k)\in A} x_{czk} + u_{zk} &= d_{zk} && \forall (z,k)\in D^{+} \tag{R5}\\
+x_{czk}\ge 0,\quad u_{zk}&\ge0;\qquad x_{czk}\in\mathbb{Z}\ \ \forall k\in K^{E} && \tag{R6--R9}
+\end{align}
+\textbf{Interpretación.}
+\begin{itemize}[nosep]
+\item \textbf{R1 (inventario):} lo que sale de un centro, sumando todas las zonas, no supera su inventario
+utilizable. Incluye la reserva mínima $S_{ck}$ (restricción adicional) restándola del inventario.
+\item \textbf{R2 (despacho):} la carga total que sale del centro, de todos los tipos y hacia todas las zonas,
+no supera su capacidad de despacho. Aquí aparece el peso $p_k$ porque mezcla tipos distintos.
+\item \textbf{R3 (ruta):} la carga que viaja por cada ruta no supera su capacidad.
+\item \textbf{R4 (ruta bloqueada):} en vez de escribir $x=0$, simplemente no creamos la variable: es
+equivalente y reduce el tamaño del modelo. Lo mismo para centros inactivos y rutas no registradas.
+\item \textbf{R5 (balance de demanda):} lo atendido más lo no atendido es exactamente la demanda. Como
+$u\ge0$, implica $\sum_c x_{czk}\le d_{zk}$ (\emph{no se atiende más de lo demandado}, condición 5) y
+permite $u>0$ (\emph{demanda parcialmente insatisfecha}, condición 6).
+\item \textbf{R6--R9:} no negatividad (condición 8), integralidad de las ayudas indivisibles (condición 9).
+La condición 10 (múltiples tipos simultáneos) está garantizada porque todos los índices recorren $K$ y los
+tipos comparten R2, R3 y A3. La condición 7 (prioridades) está en la función objetivo.
+\end{itemize}
+
+\subsection{Restricciones adicionales propuestas}
+\begin{align}
+\sum_{c} x_{czk} &\ge m_z\, d_{zk} && \forall (z,k)\in D^{+},\ m_z>0 \tag{A1: cobertura mínima}\\
+\sum_{(c,z,k)\in A} c_{cz}\,p_k\,x_{czk} &\le B && \text{si se define } B \tag{A2: presupuesto}\\
+\sum_{(c,k):(c,z,k)\in A} p_k\,x_{czk} &\le R_z && \forall z \text{ con } R_z \tag{A3: recepción}\\
+x_{czk} &\ \text{no existe si } k\in P_{cz} && \tag{A4: incompatibilidad}\\
+\sum_z x_{czk} &\le I_{ck}-S_{ck} && \tag{A5: reserva mínima (en R1)}
+\end{align}
+y además la \textbf{prioridad diferenciada por tipo de ayuda} $\beta_k$ en la función objetivo (A6).
+
+\textbf{Justificación.}
+\begin{itemize}[nosep]
+\item \textbf{A1 -- atención mínima:} corrige el efecto ``todo o nada'' de la Proposición 2: garantiza que
+una zona reciba al menos el $100m_z\,\%$ de cada ayuda. Es una exigencia dura; si es imposible, el sistema
+resuelve un modelo auxiliar con holguras $h_{zk}\ge0$ ($\sum_c x_{czk}+h_{zk}\ge m_zd_{zk}$, minimizando
+$\sum h$) e informa exactamente cuántas unidades faltan en cada zona.
+\item \textbf{A2 -- límite global de transporte:} en emergencias reales el dinero para fletes es limitado.
+Con A2 el modelo responde ``¿cuánta cobertura se logra con este presupuesto?''.
+\item \textbf{A3 -- capacidad de recepción:} un albergue o una vereda puede no tener cómo recibir o
+almacenar más de cierta carga.
+\item \textbf{A4 -- ayudas incompatibles con rutas:} p.\,ej.\ una ruta fluvial que no admite bidones de
+agua. Se modela sin restricciones extra: la variable no se crea.
+\item \textbf{A5 -- reserva mínima de inventario:} un centro conserva existencias para emergencias
+posteriores. Se integra en R1.
+\item \textbf{A6 -- importancia por tipo:} permite expresar que, por ejemplo, el agua ($\beta=1.5$) es más
+urgente que un kit de aseo ($\beta=1$).
+\end{itemize}
+
+%=====================================================================
+\section{Explicación del modelo y tipo de modelo}
+\subsection{Modelo completo}
+\[
+\begin{array}{lll}
+\text{Fase 1:} & \min\ \sum_{(z,k)\in D^+}\tilde a_{zk}u_{zk} & \text{s.a. R1--R9, A1--A4}\\[3pt]
+\text{Fase 2:} & \min\ \sum_{(c,z,k)\in A}c_{cz}p_kx_{czk} & \text{s.a. R1--R9, A1--A4},\ \sum\tilde a_{zk}u_{zk}\le V^*+\delta
+\end{array}
+\]
+\textbf{Tamaño.} Número de variables $|A|+|D^+|\le|C||Z||K|+|Z||K|$; número de restricciones a lo sumo
+$|C||K|+|C|+|R|+2|Z||K|+|Z|+1$. El modelo crece \emph{linealmente} con $|C|\cdot|Z|\cdot|K|$
+(Sección~\ref{sec:computacional}).
+
+\subsection{¿Por qué programación lineal entera mixta (MILP)?}
+\begin{itemize}[nosep]
+\item Los kits son indivisibles: enviar 1{,}33 kits no tiene sentido $\Rightarrow$ variables enteras
+(condición 9). Si se redondeara una solución continua podrían violarse capacidades o perderse cobertura.
+\item Algunos recursos pueden ser divisibles (agua a granel, combustible) $\Rightarrow$ variables continuas.
+Las $u_{zk}$ también son continuas. Por eso el modelo es \textbf{mixto}.
+\item Todas las relaciones son lineales (costos proporcionales, capacidades aditivas), así que no se
+necesita programación no lineal.
+\item \textbf{Observación clave:} si todas las ayudas pesaran lo mismo ($p_k=1$) y no hubiera A1/A2, el
+problema sería un flujo en red y su matriz sería totalmente unimodular, por lo que la relajación lineal ya
+daría soluciones enteras. Lo que vuelve fraccionaria la relajación es que \emph{tipos con pesos distintos
+comparten la misma capacidad} (R2, R3, A3) y A1/A2. Esto es justamente lo que ilustra el análisis de
+Branch and Bound (Sección~\ref{sec:bb}).
+\end{itemize}
+Si el usuario activa ``relajación lineal'' en la interfaz, todas las variables se vuelven continuas y el
+modelo es un LP; el valor obtenido es una cota superior del $\ICP$ entero.
+
+\subsection{Decisiones de modelamiento (resumen)}
+\begin{enumerate}[nosep]
+\item Separar \emph{unidades de ayuda} y \emph{unidades de carga} con $p_k$: permite que una sola capacidad
+de despacho o de ruta sirva para tipos de distinto tamaño.
+\item Representar la demanda no atendida con $u_{zk}$ y una igualdad (R5).
+\item Normalizar por $T_k$ (invariancia a la unidad) y por $N$ (objetivo en $[0,1]$).
+\item Optimización lexicográfica (cobertura primero, costo después) en lugar de mezclar cobertura y costo
+con un peso arbitrario.
+\item No crear variables imposibles (rutas bloqueadas, centros inactivos, ayudas prohibidas, inventario o
+demanda nulos): reduce el tamaño del modelo sin alterar el óptimo.
+\item Validar los datos antes de construir el modelo y verificar la solución después, de forma independiente.
+\end{enumerate}
+
+%=====================================================================
+\section{Arquitectura del software}
+El sistema sigue exactamente el flujo pedido:
+\emph{Datos del escenario $\to$ Modelo matemático $\to$ Solver $\to$ Solución $\to$ Interpretación}.
+Cada responsabilidad vive en un módulo distinto del paquete \texttt{sodah} (Figura~\ref{fig:arq}).
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.66\textwidth]{fig/arquitectura.pdf}
+\caption{Arquitectura en capas del sistema y flujo de datos.}\label{fig:arq}
+\end{figure}
+
+\begin{center}\small\begin{tabularx}{\textwidth}{lX}\toprule
+Módulo & Responsabilidad\\\midrule
+\texttt{dominio.py} & Entidades del problema (dataclasses): \texttt{TipoAyuda}, \texttt{Prioridad}, \texttt{Centro}, \texttt{Zona}, \texttt{Ruta}, \texttt{Configuracion}, \texttt{Escenario}. Lógica de negocio sin dependencias del solver ni de la GUI.\\
+\texttt{datos.py} & Carga y guardado en JSON y Excel (hojas Tipos, Prioridades, Centros, Inventario, Zonas, Demanda, Rutas, Config). Reporta todos los errores de formato juntos (\texttt{ErrorDatos}).\\
+\texttt{validacion.py} & Reglas de coherencia: identificadores únicos, referencias existentes, valores no negativos, reserva $\le$ inventario, coberturas en $[0,1]$\ldots{} (errores) y avisos de escasez, zonas sin rutas o coberturas mínimas imposibles (advertencias).\\
+\texttt{modelo.py} & Clase \texttt{ModeloDistribucion}: calcula conjuntos y parámetros, genera las variables, la función objetivo y cada familia de restricciones en PuLP.\\
+\texttt{solver.py} & Ejecuta HiGHS o CBC, implementa las dos fases, interpreta el estado (óptimo, factible por límite de tiempo, infactible) y diagnostica infactibilidad.\\
+\texttt{resultados.py} & Convierte los valores de las variables en indicadores y tablas (pandas) y exporta a Excel.\\
+\texttt{verificacion.py} & Comprueba, directamente sobre los datos, que la solución cumple todas las restricciones.\\
+\texttt{bb.py} & Branch and Bound didáctico con registro del árbol y dibujo.\\
+\texttt{generador.py} & Generador reproducible de instancias aleatorias de cualquier tamaño.\\
+\texttt{gui/} & Interfaz gráfica (PySide6/Qt): pestañas de edición, ejecución en un hilo aparte, resultados y B\&B paso a paso.\\
+\texttt{resolver\_cli.py} & Ejecución por consola (útil para pruebas por lotes).\\
+\texttt{tests/} & 18 pruebas automáticas (pytest).\\
+\bottomrule\end{tabularx}\end{center}
+
+\subsection{Interfaz gráfica}
+La ventana principal tiene pestañas numeradas en el orden natural de captura: (1) escenario, parámetros del
+modelo y prioridades; (2) tipos de ayuda; (3) centros; (4) inventarios y reservas; (5) zonas; (6) demandas;
+(7) rutas (con botones para bloquear/habilitar y completar combinaciones); además las pestañas
+\emph{Resultados} y \emph{Branch and Bound}. Al cambiar de pestaña los datos se leen y validan; si hay un
+valor inválido la celda se marca en rojo y se explica el error. Los cambios de identificador (por ejemplo
+renombrar un tipo de ayuda) se propagan automáticamente a inventarios, demandas y rutas. La optimización
+corre en un hilo separado (\texttt{QThread}) para que la ventana no se congele; el resultado regresa al
+hilo de la interfaz mediante una conexión en cola (\texttt{Qt.QueuedConnection}), porque en Qt sólo el
+hilo principal puede modificar la ventana. En las primeras pruebas en Windows la ventana se bloqueaba
+(``No responde'') porque el resultado se procesaba desde el hilo del solver; así lo detectamos y corregimos.
+
+La pestaña \emph{Branch and Bound} es didáctica: dibuja el árbol (con zoom) y permite recorrerlo \emph{paso a paso}
+(botones Anterior/Siguiente), resaltando el nodo actual y coloreando cada nodo según la decisión tomada
+(ramificar, solución entera, poda por cota o por infactibilidad). Para cada paso muestra una explicación en
+lenguaje sencillo, una tabla con todos los nodos, tarjetas con la cota de la raíz, la mejor solución entera
+y la brecha, y un botón que carga directamente la instancia reducida. Si el escenario es demasiado grande
+para analizarlo a mano, la aplicación lo advierte.
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.49\textwidth]{fig/01_escenario.png}\hfill
+\includegraphics[width=0.49\textwidth]{fig/07_rutas.png}\\[4pt]
+\includegraphics[width=0.49\textwidth]{fig/04_inventarios.png}\hfill
+\includegraphics[width=0.49\textwidth]{fig/05_zonas.png}
+\caption{Pestañas de edición: parámetros y prioridades, rutas (bloqueadas sin marca), inventarios con reserva mínima, zonas.}
+\end{figure}
+\begin{figure}[H]\centering
+\includegraphics[width=0.49\textwidth]{fig/08_resultados_graficas.png}\hfill
+\includegraphics[width=0.49\textwidth]{fig/12_mensajes.png}
+\caption{Resultados del escenario conceptual: indicadores, gráficas, tamaño del modelo y verificación.}
+\end{figure}
+
+%=====================================================================
+\section{Tecnologías utilizadas}
+\begin{itemize}[nosep]
+\item \textbf{Python 3.11+}: lenguaje principal.
+\item \textbf{PuLP 3.x}: lenguaje de modelado; nos permite escribir las restricciones de forma algebraica y
+cambiar de solver sin cambiar el modelo.
+\item \textbf{HiGHS} (paquete \texttt{highspy}) y \textbf{CBC} (incluido en PuLP): solvers LP/MILP.
+\item \textbf{PySide6 (Qt 6)}: interfaz gráfica de escritorio multiplataforma.
+\item \textbf{pandas} y \textbf{openpyxl}: tablas de resultados, lectura/escritura de Excel.
+\item \textbf{matplotlib}: gráficas de resultados y dibujo del árbol de Branch and Bound.
+\item \textbf{SciPy} (\texttt{linprog}): resolver las relajaciones de cada nodo en el B\&B didáctico.
+\item \textbf{pytest}: pruebas automáticas.
+\end{itemize}
+
+%=====================================================================
+\section{Solver seleccionado}
+El enunciado permite usar un solver como herramienta. Implementamos dos y elegimos \textbf{HiGHS} como
+predeterminado:
+\begin{itemize}[nosep]
+\item Ambos resuelven LP con el método simplex y MILP con \emph{branch-and-cut}: Branch and Bound sobre la
+relajación lineal, más planos de corte, heurísticas primales y preprocesamiento.
+\item En nuestras pruebas HiGHS fue más rápido y más estable en el modelo entero: en el escenario
+conceptual (71 variables) y en la instancia grande, CBC no logró \emph{probar} la optimalidad en 60\,s (en el
+conceptual encontró la solución óptima pero no cerró la brecha; en la grande se quedó con una solución
+ligeramente peor), mientras que HiGHS la probó en 0{,}03\,s y 1{,}7\,s respectivamente
+(Tabla~\ref{tab:solvers}).
+\item Si \texttt{highspy} no está instalado, el sistema usa CBC automáticamente.
+\end{itemize}
+\textbf{Gap de optimalidad.} El solver termina cuando
+$\frac{|\text{cota}-\text{incumbente}|}{|\text{incumbente}|}\le\text{gap}$. Usamos $10^{-4}$ (0{,}01\,\%) en
+la fase 1 y $10^{-3}$ en la fase 2 (costo, criterio secundario). Ambos son configurables desde la interfaz;
+con gap 0 se exige optimalidad exacta.
+
+%=====================================================================
+\section{Instancias de prueba}
+\begin{center}\small\begin{tabularx}{\textwidth}{lccccX}\toprule
+Instancia & Centros & Zonas & Tipos & Archivo & Características\\\midrule
+Pequeña & 3 & 4 & 3 & \texttt{01\_pequena.json} & Construida a mano. Un centro inactivo, una ruta bloqueada, una ruta que no admite agua, zona crítica con cobertura mínima 60\,\%, albergue con capacidad de recepción, reserva de inventario.\\
+Conceptual & 3 & 5 & 4 & \texttt{02\_conceptual.json/.xlsx} & Escenario de la sección 18 (inundación en el sur del país): escasez de mercado, agua y kits de infancia; dos rutas bloqueadas; ruta Cali$\to$Sibundoy sin agua; agua con $\beta=1.5$; coberturas mínimas.\\
+Mediana & 5 & 12 & 5 & \texttt{03\_mediana.json} & Generada (semilla 7), oferta $\approx$ 75\,\% de la demanda, 12\,\% de rutas bloqueadas.\\
+Grande & 10 & 25 & 7 & \texttt{04\_grande.json} & Generada (semilla 11).\\
+Muy grande & 20 & 60 & 10 & \texttt{05\_muy\_grande.json} & Generada (semilla 13), para estudiar el comportamiento computacional.\\
+Reducida & 1 & 2 & 2 & \texttt{06\_reducida\_bb.json} & Para el análisis manual de Branch and Bound.\\
+\bottomrule\end{tabularx}\end{center}
+El generador produce datos coherentes: la demanda depende de la población, la oferta total de cada ayuda
+es una fracción configurable de la demanda (escasez), las capacidades de despacho y de las rutas son
+limitantes, y las zonas críticas tienen 10\,\% de cobertura mínima (salvo que sea imposible).
+
+%=====================================================================
+\section{Resultados experimentales}
+Todos los experimentos se reproducen con \texttt{python experimentos/correr\_experimentos.py}
+(PC de pruebas: Linux, Python 3.13, HiGHS 1.x, límite de 60--120\,s por fase).
+
+\subsection{Resultados por instancia}
+\input{tablas/instancias.tex}
+
+En todas las instancias la \textbf{verificación independiente no encontró violaciones} de restricciones.
+
+\subsection{Escenario conceptual en detalle}
+\input{tablas/conceptual.tex}
+
+\textbf{Interpretación.} La zona crítica (Mocoa) queda 100\,\% cubierta y las zonas de prioridad alta
+(Villagarzón, El Tambo) quedan por encima del 82\,\%. Sibundoy (media) y Timbío (baja) reciben poco. Timbío
+recibe exactamente el 20\,\% de mercado, agua y kits de infancia porque tiene cobertura mínima de 20\,\%
+(A1); sin esa restricción quedaría prácticamente en cero. Sibundoy no recibe agua: sólo puede recibirla desde Pasto,
+porque la ruta Cali$\to$Sibundoy no admite agua (A4) y Popayán$\to$Sibundoy está bloqueada; y Pasto usa sus 60
+bidones utilizables (80 menos la reserva de 20) para Mocoa, que es crítica. Los tres
+centros usan casi el 100\,\% de su capacidad de despacho: \emph{el cuello de botella no es sólo el inventario
+sino la capacidad logística}, por eso sobran kits de aseo en los centros aunque falten en las zonas.
+La relajación lineal da $\ICP_{LP}=88{,}148\,\%$ frente a $88{,}139\,\%$ entero: la integralidad casi no
+cuesta cobertura.
+
+\subsection{Comparación de métodos de objetivo}\label{sec:metodos}
+\input{tablas/metodos.tex}
+Ambos métodos alcanzan la misma cobertura (en la instancia grande difieren en 0{,}002 puntos, dentro del
+gap $10^{-4}$, como anticipa la proposición sobre el método ponderado), pero el ponderado termina con un
+costo mayor (hasta 35\,\% más en la instancia grande): como el término de costo vale menos que una fracción de unidad de ayuda, el
+solver se detiene (por el gap) antes de optimizar el costo. El método lexicográfico, en cambio, optimiza el
+costo explícitamente en la fase 2. Esa es la razón práctica para dejarlo como predeterminado.
+
+\subsection{Comparación de solvers}
+\input{tablas/solvers.tex}
+
+\subsection{Sensibilidad a la escasez y efecto de las prioridades}
+\begin{figure}[H]\centering
+\includegraphics[width=0.72\textwidth]{fig/escasez.png}
+\caption{Cobertura promedio por nivel de prioridad cuando la oferta total varía entre el 30\,\% y el 200\,\% de la demanda (instancia mediana).}\label{fig:escasez}
+\end{figure}
+\input{tablas/escasez.tex}
+La Figura~\ref{fig:escasez} confirma el comportamiento esperado del modelo: cuando hay escasez, las zonas
+críticas se atienden primero, luego las altas, y las bajas sólo reciben lo que sobra (o su cobertura mínima).
+A medida que crece la oferta las curvas convergen: las zonas de prioridad baja empiezan a recibir ayuda
+sólo cuando la oferta supera el 120--130\,\% de la demanda total (antes, sólo su cobertura mínima si la
+tienen), y con 160\,\% se cubre todo. Que se necesite \emph{más} del 100\,\% de la demanda para cubrirla
+completa se explica por las capacidades de despacho y de rutas y por la distribución desigual del
+inventario entre centros: no basta con que el total alcance, tiene que estar donde las rutas lo permitan.
+
+%=====================================================================
+\section{Análisis del comportamiento computacional}\label{sec:computacional}
+\begin{figure}[H]\centering
+\includegraphics[width=0.95\textwidth]{fig/escalabilidad.png}
+\caption{Izquierda: tiempo promedio (3 semillas) de la fase 1, MILP vs.\ relajación LP (escala log--log). Derecha: crecimiento del número de variables y restricciones.}\label{fig:esc}
+\end{figure}
+\input{tablas/escalabilidad.tex}
+
+\textbf{Observaciones.}
+\begin{enumerate}[nosep]
+\item \textbf{Tamaño del modelo.} El número de variables y de restricciones crece linealmente con
+$|C|\,|Z|\,|K|$, como predice la formulación. El preprocesamiento (no crear variables para rutas
+bloqueadas, ayudas prohibidas, inventario o demanda nulos) elimina entre 15 y 45\,\% de las
+$|C||Z||K|$ variables posibles (15\,\% en el escenario conceptual, 43\,\% en la instancia muy grande). Construir el modelo toma milisegundos incluso con miles de variables.
+\item \textbf{LP vs.\ MILP.} La relajación lineal se resuelve en tiempo casi lineal en el tamaño (el simplex
+es polinomial en la práctica). El MILP es NP-difícil en general: su tiempo crece mucho más rápido y es
+más variable entre semillas, porque depende de cuántos nodos tenga que explorar el árbol de
+Branch and Bound.
+\item \textbf{Brecha de integralidad pequeña.} La diferencia $\ICP_{LP}-\ICP_{MILP}$ es de centésimas de
+punto porcentual: la relajación es una cota muy ajustada. Esto explica por qué el solver encuentra rápido
+soluciones casi óptimas. El esfuerzo se va en \emph{probar} la optimalidad (cerrar la brecha), y por eso el
+parámetro gap tiene tanto impacto.
+\item \textbf{La fase 2 es la parte más costosa.} Minimizar costo con la cobertura fijada es más difícil que
+maximizar cobertura: la restricción $\sum\tilde a u\le V^*+\delta$ es casi una igualdad con coeficientes
+heterogéneos, que deja pocas soluciones enteras factibles y muchos empates de costo. En la instancia muy
+grande la fase 1 tomó 17\,s y la fase 2, 113\,s. Si la fase 2 alcanza el límite de tiempo, el sistema lo
+informa y conserva la cobertura óptima de la fase 1 (el costo podría bajar un poco más). Por eso la fase 2
+usa un gap de $10^{-3}$: el costo es un criterio secundario.
+\item \textbf{Escalado numérico (lección aprendida).} En una primera versión el objetivo usaba directamente
+$\tilde a_{zk}$, que en las instancias grandes vale $\sim10^{-6}$, del mismo orden que las tolerancias de
+optimalidad del simplex ($10^{-7}$). Detectamos que HiGHS devolvía una ``relajación'' con $\ICP$ \emph{menor}
+que el de la solución entera (imposible en teoría): el simplex se detenía antes del óptimo porque los costos
+reducidos quedaban por debajo de la tolerancia. Lo corregimos optimizando $V/\tilde a_{\min}$ (el menor
+coeficiente vale 1); como se divide por una constante positiva, el óptimo no cambia. Todos los resultados
+reportados usan esta versión.
+\item \textbf{CBC vs.\ HiGHS.} CBC no cerró la brecha en el tiempo límite en dos de las cuatro instancias
+comparadas; HiGHS lo hizo siempre en menos de 2\,s, gracias a mejores cortes, heurísticas y preprocesamiento.
+El tiempo de CBC fue además muy irregular (0{,}26\,s en la mediana, $>60$\,s en la conceptual), lo que
+muestra que el desempeño de Branch and Bound depende mucho de la estructura particular de cada instancia y
+no sólo de su tamaño.
+\item \textbf{Ponderado vs.\ lexicográfico en tiempo.} El ponderado resuelve un solo modelo y es más rápido
+(6\,s contra 47\,s en la grande), pero a cambio de un costo mayor.
+\end{enumerate}
+
+%=====================================================================
+\section{Análisis de una instancia reducida mediante Branch and Bound}\label{sec:bb}
+\subsection{Instancia}
+Un centro C1 (capacidad de despacho 17\,kg), dos zonas y dos ayudas indivisibles:
+\begin{center}\small\begin{tabular}{lcccc}\toprule
+& Mercado (MERC) & Agua (AGUA) & & \\\midrule
+Peso unitario $p_k$ & 3 kg & 2 kg & & \\
+Inventario en C1 & 4 & 5 & & \\
+Demanda Z1 (Crítica, $w=4$) & 3 & 3 & Ruta C1$\to$Z1: & 10 kg, costo 1\\
+Demanda Z2 (Media, $w=2$) & 3 & 3 & Ruta C1$\to$Z2: & 10 kg, costo 1\\\bottomrule
+\end{tabular}\end{center}
+Variables: $a=x_{\text{C1,Z1,MERC}}$, $b=x_{\text{C1,Z1,AGUA}}$, $c=x_{\text{C1,Z2,MERC}}$,
+$d=x_{\text{C1,Z2,AGUA}}$. Como $T_{\text{MERC}}=T_{\text{AGUA}}=6$ y $\beta=1$: $a_{zk}=w_z/6$,
+$N=\sum a_{zk}d_{zk}=(4\cdot6+2\cdot6)/6=6$ y $\tilde a_{zk}=w_z/36$. Multiplicando el $\ICP$ por 36
+obtenemos un objetivo equivalente con coeficientes enteros.
+
+\subsection{1. Formulación del problema entero}
+\begin{align*}
+\max\ Z=36\cdot\ICP &= 4a+4b+2c+2d\\
+\text{s.a.}\quad a+c&\le4 &&\text{(R1, inventario MERC)}\\
+b+d&\le5 &&\text{(R1, inventario AGUA)}\\
+3a+2b+3c+2d&\le17 &&\text{(R2, despacho)}\\
+3a+2b&\le10 &&\text{(R3, ruta a Z1)}\\
+3c+2d&\le10 &&\text{(R3, ruta a Z2)}\\
+0\le a,b,c,d&\le3,\quad a,b,c,d\in\mathbb{Z}&&\text{(R5 con } u\ge0\text{, R9)}
+\end{align*}
+(Las variables $u$ se eliminaron sustituyendo $u_{zk}=d_{zk}-x_{zk}$; la cota $\le 3$ es la demanda.)
+
+\subsection{2--3. Relajación lineal y su solución}
+La relajación lineal elimina $a,b,c,d\in\mathbb{Z}$. Razonamiento: cada unidad para Z1 vale 4 y para Z2 vale
+2; el agua pesa menos (2\,kg) que el mercado (3\,kg), así que por kg el agua rinde más. Para Z1 la ruta
+admite 10\,kg: $b=3$ (6\,kg) y con los 4\,kg restantes $a=4/3$. Quedan $17-10=7$\,kg de despacho y
+$5-3=2$ bidones: $d=2$ (4\,kg) y $c=1$ (3\,kg). Así
+\[
+(a,b,c,d)=(4/3,\ 3,\ 1,\ 2),\qquad Z_{LP}=4\cdot\tfrac{13}{3}+2\cdot3=\tfrac{70}{3}\approx 23{,}333.
+\]
+\textbf{Certificado de optimalidad (dual).} Las restricciones activas son ruta a Z1 ($y_1$), despacho
+($y_2$), inventario de agua ($y_3$) y la cota $b\le3$ ($\mu$). Con las variables básicas $a,c,d$:
+$3y_1+3y_2=4$, $3y_2=2$, $2y_2+y_3=2$ $\Rightarrow y_1=y_2=y_3=2/3$; y para $b$: $2y_1+2y_2+y_3+\mu=4
+\Rightarrow\mu=2/3$. Todos los duales son $\ge0$ y el valor dual es $\tfrac23(10+17+5+3)=\tfrac{70}{3}=Z_{LP}$:
+la solución es óptima. El precio dual $2/3$ del despacho dice que un kg más de capacidad aumentaría $Z$ en
+$2/3$.
+
+\subsection{4--8. Variables fraccionarias, ramificación, cotas y podas}
+En la raíz sólo $a=4/3$ es fraccionaria, así que se ramifica sobre ella: $a\le1$ y $a\ge2$. Usamos búsqueda
+en profundidad (primero la rama $\le$) y en cada nodo elegimos la variable más fraccionaria.
+
+\begin{center}\small\begin{tabular}{clcll}\toprule
+Nodo & Restricciones añadidas & Solución de la relajación $(a,b,c,d)$ & $Z_{LP}$ & Decisión\\\midrule
+N0 & -- & $(4/3,\,3,\,1,\,2)$ & 23{,}333 & ramificar en $a$\\
+N1 & $a\le1$ & $(1,\,3,\,4/3,\,2)$ & 22{,}667 & ramificar en $c$\\
+N3 & $a\le1,\ c\le1$ & $(1,\,3,\,1,\,2)$ & 22 & \textbf{entera} $\Rightarrow$ incumbente $Z=22$\\
+N4 & $a\le1,\ c\ge2$ & $(1,\,3,\,2,\,1)$ & 22 & poda por cota ($22\le22$)\\
+N2 & $a\ge2$ & $(2,\,2,\,1/3,\,3)$ & 22{,}667 & ramificar en $c$\\
+N5 & $a\ge2,\ c\le0$ & $(2,\,2,\,0,\,3)$ & 22 & poda por cota\\
+N6 & $a\ge2,\ c\ge1$ & $(2,\,2,\,1,\,2)$ & 22 & poda por cota\\\bottomrule
+\end{tabular}\end{center}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.92\textwidth]{fig/arbol_bb.pdf}
+\caption{Árbol de Branch and Bound generado por el módulo \texttt{bb.py} (también visible en la pestaña
+``Branch and Bound'' de la aplicación). (\#$n$) indica el orden de exploración.}\label{fig:arbol}
+\end{figure}
+
+\textbf{Cotas.} Para maximización, la relajación de cada nodo da una \emph{cota superior} de lo que puede
+lograrse en su subárbol; cada solución entera da una \emph{cota inferior} global (incumbente). Al inicio
+$22\le Z^{*}\le 23{,}333$; después de N3 la cota inferior es 22, y al terminar todas las hojas
+la mejor cota superior pendiente también es 22, así que $Z^*=22$.
+
+\textbf{Podas.}
+\begin{itemize}[nosep]
+\item \emph{Por integralidad} (N3): su relajación ya es entera; no hace falta ramificar.
+\item \emph{Por cota} (N4, N5, N6): su cota superior (22) no supera la incumbente (22); en ese subárbol no
+hay nada mejor. N4, N5 y N6 son, de hecho, soluciones enteras \emph{alternativas} con el mismo valor.
+\item \emph{Por infactibilidad}: no ocurrió en esta instancia (ocurriría, p.\,ej., con $a\ge4$ por la ruta).
+\item \emph{Mejora posible:} como todos los coeficientes del objetivo son enteros, toda solución entera
+tiene $Z$ entero; por tanto la cota de N2 se puede redondear a $\lfloor22{,}667\rfloor=22$ y N2 podría podarse
+sin ramificar en cuanto se conoce la incumbente 22. El B\&B genérico del software no usa esta regla porque
+en instancias reales los coeficientes $\tilde a_{zk}$ no son enteros.
+\end{itemize}
+\textbf{Brecha de integralidad:} $23{,}333-22=1{,}333$ (5{,}7\,\%). Aparece porque los dos tipos de ayuda
+pesan distinto y comparten las capacidades de la ruta y del despacho: no se pueden llenar exactamente
+10\,kg de la ruta a Z1 con 3 bidones y un número entero de mercados.
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.95\textwidth]{fig/13_branch_and_bound.png}
+\caption{La misma instancia en la pestaña ``Branch and Bound'' de la aplicación, en el paso 3 (nodo N3,
+primera solución entera). A la derecha, la explicación del paso; arriba, la cota de la raíz (23{,}333), la
+mejor solución entera (22) y la brecha (1{,}333).}\label{fig:bbgui}
+\end{figure}
+
+\subsection{9. Comparación con la solución del software}
+El software (HiGHS, método lexicográfico) entrega $\ICP=61{,}111\,\%=22/36$, es decir $Z=22$, igual al
+óptimo encontrado manualmente, con la distribución $a=2,\ b=2,\ c=0,\ d=3$ (la del nodo N5) y costo de
+transporte 16. Esta es una de las soluciones óptimas alternativas: N3 $(1,3,1,2)$ también usa 16\,kg (costo
+16), mientras que N4 y N6 usan 17\,kg (costo 17). La fase 2 del método lexicográfico escoge entre los
+óptimos alternos uno de costo mínimo (16), lo que confirma que el software se comporta como esperábamos.
+La prueba automática \texttt{test\_branch\_and\_bound\_coincide\_con\_solver} verifica este resultado.
+
+%=====================================================================
+\section{Conclusiones}
+\begin{enumerate}[nosep]
+\item Abstraímos el problema como un modelo de \textbf{programación lineal entera mixta} de transporte
+multiproducto con capacidades compartidas, demanda insatisfecha explícita y prioridades en la función
+objetivo. El modelo cumple las 10 condiciones mínimas e incorpora seis adiciones justificadas (cobertura
+mínima, presupuesto, recepción, incompatibilidades, reserva y prioridad por tipo).
+\item El \textbf{Índice de Cobertura Ponderada} da una función objetivo interpretable (un porcentaje),
+invariante a la unidad de medida de cada ayuda, y en la que las prioridades tienen un efecto demostrable
+(Proposiciones 1--3).
+\item La \textbf{optimización lexicográfica} evita elegir un peso arbitrario entre cobertura y costo y, en
+los experimentos, produjo costos menores que el objetivo ponderado con la misma cobertura.
+\item El software separa entrada, validación, dominio, modelo, solver, interpretación y presentación; permite
+crear cualquier número de centros, zonas, tipos de ayuda y prioridades \textbf{sin modificar el código}, y
+carga escenarios desde JSON o Excel.
+\item Computacionalmente, el modelo crece linealmente y la relajación es muy ajustada; la dificultad está en
+probar optimalidad (sobre todo en la fase de costo). El solver elegido (HiGHS) resuelve instancias de miles
+de variables en segundos.
+\item El análisis manual de Branch and Bound confirmó el valor óptimo del software y mostró que la
+fraccionalidad viene de mezclar ayudas de distinto peso en una misma capacidad.
+\item Trabajo futuro: varios periodos, costos fijos por ruta (variables binarias), incertidumbre en la
+demanda y criterios de equidad max--min.
+\end{enumerate}
+
+%=====================================================================
+\appendix
+\section{Manual breve de uso}
+\begin{lstlisting}
+pip install -r requirements.txt          # PuLP, highspy, PySide6, pandas, matplotlib, ...
+python app.py                             # interfaz grafica
+python app.py escenarios/02_conceptual.json
+python resolver_cli.py escenarios/03_mediana.json --excel resultados.xlsx
+python -m pytest -q tests                 # 18 pruebas automaticas
+python experimentos/correr_experimentos.py
+\end{lstlisting}
+En la interfaz: \emph{Archivo $\to$ Abrir} (JSON o Excel), editar en las pestañas 1--7, \emph{Modelo
+$\to$ Validar datos} y \emph{$\blacktriangleright$ Optimizar} (F5). Los resultados se exportan a Excel.
+
+\section{Formato del archivo JSON}
+\begin{lstlisting}
+{ "nombre": "...", "descripcion": "...",
+  "tipos": [ {"id":"AGUA","nombre":"Agua","unidad":"bidon","peso_unitario":20,
+              "indivisible":true,"importancia":1.5} ],
+  "prioridades": [ {"nombre":"Critica","peso":4}, {"nombre":"Alta","peso":3} ],
+  "centros": [ {"id":"CALI","activo":true,"capacidad_despacho":6000,
+                "inventario":{"AGUA":150}, "reserva_minima":{"AGUA":0}} ],
+  "zonas": [ {"id":"MOCOA","poblacion":1800,"prioridad":"Critica",
+              "demanda":{"AGUA":150},"cobertura_minima":0.5,"capacidad_recepcion":null} ],
+  "rutas": [ {"centro":"CALI","zona":"MOCOA","disponible":true,"costo_unitario":2.8,
+              "capacidad":2500,"tipos_prohibidos":[]} ],
+  "config": {"metodo":"lexicografico","solver":"HiGHS","presupuesto_transporte":null,
+             "tiempo_limite":60,"gap_relativo":0.0001,"relajar_integralidad":false} }
+\end{lstlisting}
+El formato Excel usa una hoja por entidad (Tipos, Prioridades, Centros, Inventario, Zonas, Demanda, Rutas,
+Config); ver \texttt{escenarios/02\_conceptual.xlsx}.
+
+\section{Pruebas automáticas}
+Las 18 pruebas verifican, entre otras cosas: que todas las instancias se resuelven y cumplen las
+restricciones; que la zona de mayor prioridad se atiende primero aunque su ruta sea más cara; que una ruta
+bloqueada no se usa; que con abundancia se cubre el 100\,\% al menor costo; que una cobertura mínima
+imposible produce \emph{infactible} con diagnóstico; que el presupuesto se respeta; que la relajación es
+cota superior; que el método lexicográfico no es más caro que el ponderado; que se detectan errores de
+datos; que JSON y Excel son equivalentes; que se pueden agregar tipos de ayuda sin tocar el código; que el
+B\&B coincide con el solver; y un flujo completo de la interfaz gráfica.
+
+\end{document}

@@ -1,0 +1,304 @@
+{
+  "nombre": "Escenario conceptual (3 centros, 5 zonas, 4 ayudas)",
+  "descripcion": "Escenario de referencia de la sección 18 del enunciado: inundación en el sur del país. Hay escasez de mercado, agua y kits de infancia; dos rutas bloqueadas y una ruta (Cali→Sibundoy) que no admite agua.",
+  "tipos": [
+    {
+      "id": "MERC",
+      "nombre": "Kit de mercado",
+      "unidad": "kit",
+      "peso_unitario": 12,
+      "indivisible": true,
+      "importancia": 1.0
+    },
+    {
+      "id": "AGUA",
+      "nombre": "Agua potable (bidón 20 L)",
+      "unidad": "bidón",
+      "peso_unitario": 20,
+      "indivisible": true,
+      "importancia": 1.5
+    },
+    {
+      "id": "ASEO",
+      "nombre": "Kit de aseo",
+      "unidad": "kit",
+      "peso_unitario": 3,
+      "indivisible": true,
+      "importancia": 1.0
+    },
+    {
+      "id": "INFA",
+      "nombre": "Kit primera infancia",
+      "unidad": "kit",
+      "peso_unitario": 4,
+      "indivisible": true,
+      "importancia": 1.2
+    }
+  ],
+  "prioridades": [
+    {
+      "nombre": "Crítica",
+      "peso": 4
+    },
+    {
+      "nombre": "Alta",
+      "peso": 3
+    },
+    {
+      "nombre": "Media",
+      "peso": 2
+    },
+    {
+      "nombre": "Baja",
+      "peso": 1
+    }
+  ],
+  "centros": [
+    {
+      "id": "CALI",
+      "nombre": "Centro logístico Cali",
+      "activo": true,
+      "capacidad_despacho": 6000,
+      "inventario": {
+        "MERC": 250,
+        "AGUA": 150,
+        "ASEO": 300,
+        "INFA": 60
+      },
+      "reserva_minima": {}
+    },
+    {
+      "id": "POPA",
+      "nombre": "Bodega Popayán",
+      "activo": true,
+      "capacidad_despacho": 4000,
+      "inventario": {
+        "MERC": 150,
+        "AGUA": 120,
+        "ASEO": 100,
+        "INFA": 40
+      },
+      "reserva_minima": {}
+    },
+    {
+      "id": "PAST",
+      "nombre": "Bodega Pasto",
+      "activo": true,
+      "capacidad_despacho": 3000,
+      "inventario": {
+        "MERC": 100,
+        "AGUA": 80,
+        "ASEO": 150,
+        "INFA": 20
+      },
+      "reserva_minima": {
+        "AGUA": 20
+      }
+    }
+  ],
+  "zonas": [
+    {
+      "id": "MOCOA",
+      "nombre": "Mocoa casco urbano",
+      "poblacion": 1800,
+      "prioridad": "Crítica",
+      "demanda": {
+        "MERC": 180,
+        "AGUA": 150,
+        "ASEO": 160,
+        "INFA": 50
+      },
+      "cobertura_minima": 0.5,
+      "capacidad_recepcion": null
+    },
+    {
+      "id": "VILLA",
+      "nombre": "Villagarzón",
+      "poblacion": 1200,
+      "prioridad": "Alta",
+      "demanda": {
+        "MERC": 120,
+        "AGUA": 100,
+        "ASEO": 110,
+        "INFA": 30
+      },
+      "cobertura_minima": 0.0,
+      "capacidad_recepcion": null
+    },
+    {
+      "id": "SIBUN",
+      "nombre": "Sibundoy",
+      "poblacion": 900,
+      "prioridad": "Media",
+      "demanda": {
+        "MERC": 90,
+        "AGUA": 70,
+        "ASEO": 80,
+        "INFA": 20
+      },
+      "cobertura_minima": 0.0,
+      "capacidad_recepcion": null
+    },
+    {
+      "id": "TAMBO",
+      "nombre": "El Tambo",
+      "poblacion": 1000,
+      "prioridad": "Alta",
+      "demanda": {
+        "MERC": 100,
+        "AGUA": 90,
+        "ASEO": 100,
+        "INFA": 25
+      },
+      "cobertura_minima": 0.0,
+      "capacidad_recepcion": null
+    },
+    {
+      "id": "TIMBI",
+      "nombre": "Timbío",
+      "poblacion": 600,
+      "prioridad": "Baja",
+      "demanda": {
+        "MERC": 60,
+        "AGUA": 50,
+        "ASEO": 50,
+        "INFA": 10
+      },
+      "cobertura_minima": 0.2,
+      "capacidad_recepcion": null
+    }
+  ],
+  "rutas": [
+    {
+      "centro": "CALI",
+      "zona": "MOCOA",
+      "disponible": true,
+      "costo_unitario": 2.8,
+      "capacidad": 2500,
+      "tipos_prohibidos": []
+    },
+    {
+      "centro": "CALI",
+      "zona": "VILLA",
+      "disponible": true,
+      "costo_unitario": 3.0,
+      "capacidad": 2000,
+      "tipos_prohibidos": []
+    },
+    {
+      "centro": "CALI",
+      "zona": "SIBUN",
+      "disponible": true,
+      "costo_unitario": 3.5,
+      "capacidad": 1500,
+      "tipos_prohibidos": [
+        "AGUA"
+      ]
+    },
+    {
+      "centro": "CALI",
+      "zona": "TAMBO",
+      "disponible": true,
+      "costo_unitario": 1.6,
+      "capacidad": 1800,
+      "tipos_prohibidos": []
+    },
+    {
+      "centro": "CALI",
+      "zona": "TIMBI",
+      "disponible": true,
+      "costo_unitario": 1.4,
+      "capacidad": 1500,
+      "tipos_prohibidos": []
+    },
+    {
+      "centro": "POPA",
+      "zona": "MOCOA",
+      "disponible": true,
+      "costo_unitario": 2.2,
+      "capacidad": 2000,
+      "tipos_prohibidos": []
+    },
+    {
+      "centro": "POPA",
+      "zona": "VILLA",
+      "disponible": true,
+      "costo_unitario": 2.4,
+      "capacidad": 1500,
+      "tipos_prohibidos": []
+    },
+    {
+      "centro": "POPA",
+      "zona": "SIBUN",
+      "disponible": false,
+      "costo_unitario": 2.0,
+      "capacidad": 1200,
+      "tipos_prohibidos": []
+    },
+    {
+      "centro": "POPA",
+      "zona": "TAMBO",
+      "disponible": true,
+      "costo_unitario": 0.8,
+      "capacidad": 1500,
+      "tipos_prohibidos": []
+    },
+    {
+      "centro": "POPA",
+      "zona": "TIMBI",
+      "disponible": true,
+      "costo_unitario": 0.6,
+      "capacidad": 1000,
+      "tipos_prohibidos": []
+    },
+    {
+      "centro": "PAST",
+      "zona": "MOCOA",
+      "disponible": true,
+      "costo_unitario": 1.5,
+      "capacidad": 1800,
+      "tipos_prohibidos": []
+    },
+    {
+      "centro": "PAST",
+      "zona": "VILLA",
+      "disponible": true,
+      "costo_unitario": 1.9,
+      "capacidad": 1200,
+      "tipos_prohibidos": []
+    },
+    {
+      "centro": "PAST",
+      "zona": "SIBUN",
+      "disponible": true,
+      "costo_unitario": 0.9,
+      "capacidad": 1500,
+      "tipos_prohibidos": []
+    },
+    {
+      "centro": "PAST",
+      "zona": "TAMBO",
+      "disponible": false,
+      "costo_unitario": 2.5,
+      "capacidad": 800,
+      "tipos_prohibidos": []
+    },
+    {
+      "centro": "PAST",
+      "zona": "TIMBI",
+      "disponible": true,
+      "costo_unitario": 2.1,
+      "capacidad": 800,
+      "tipos_prohibidos": []
+    }
+  ],
+  "config": {
+    "metodo": "lexicografico",
+    "presupuesto_transporte": null,
+    "epsilon_costo": 0.001,
+    "solver": "HiGHS",
+    "tiempo_limite": 60,
+    "gap_relativo": 0.0001,
+    "relajar_integralidad": false
+  }
+}

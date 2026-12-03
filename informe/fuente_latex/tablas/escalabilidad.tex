@@ -1,0 +1,15 @@
+\begin{table}[H]\centering\small
+\caption{Escalabilidad de la fase 1 (promedio de 3 semillas, límite 60\,s, gap $10^{-4}$).}\label{tab:escal}
+\begin{adjustbox}{max width=\textwidth}\begin{tabular}{lrrrrrrr}\toprule
+Tamaño & c·z·k & Variables & Restricciones & T. MILP (s) & T. LP (s) & Brecha LP-MILP (p.p.) & Óptimo probado (de 3)\\\midrule
+2×5×3 & 30 & 31 & 30 & 0{,}020 & 0{,}001 & 0{,}0365 & 3\\
+3×8×3 & 72 & 60 & 52 & 0{,}055 & 0{,}002 & 0{,}0218 & 3\\
+4×12×4 & 192 & 152 & 101 & 0{,}167 & 0{,}003 & 0{,}0060 & 3\\
+6×20×5 & 600 & 430 & 216 & 0{,}203 & 0{,}009 & 0{,}0024 & 3\\
+8×30×6 & 1\,440 & 997 & 422 & 0{,}925 & 0{,}017 & 0{,}0019 & 3\\
+10×40×7 & 2\,800 & 1\,861 & 661 & 2{,}680 & 0{,}034 & 0{,}0016 & 3\\
+12×60×8 & 5\,760 & 3\,775 & 1\,128 & 8{,}875 & 0{,}070 & 0{,}0025 & 3\\
+15×80×10 & 12\,000 & 7\,586 & 1\,837 & 22{,}920 & 0{,}156 & 0{,}0019 & 3\\
+20×100×12 & 24\,000 & 14\,584 & 2\,934 & 34{,}968 & 0{,}354 & 0{,}0025 & 3\\
+\bottomrule\end{tabular}\end{adjustbox}
+\end{table}

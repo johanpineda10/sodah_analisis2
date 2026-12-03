@@ -1,0 +1,40 @@
+\begin{table}[H]\centering\small
+\caption{Resultados por instancia (método lexicográfico, HiGHS). F.O. = valor de la función objetivo de la fase 1 (demanda insatisfecha ponderada $V=1-\ICP$).}\label{tab:inst}
+\begin{adjustbox}{max width=\textwidth}\begin{tabular}{lrrrrrrr}\toprule
+Instancia & Variables & Enteras & Restricciones & T. construcción (s) & T. fase 1 (s) & T. fase 2 (s) & F.O. (insatisf. pond.)\\\midrule
+Pequeña & 32 & 20 & 31 & 0{,}001 & 0{,}014 & 0{,}011 & 0{,}12323\\
+Conceptual & 71 & 51 & 56 & 0{,}001 & 0{,}032 & 0{,}253 & 0{,}11861\\
+Mediana & 217 & 164 & 125 & 0{,}004 & 0{,}142 & 2{,}081 & 0{,}37170\\
+Grande & 1\,159 & 1\,005 & 446 & 0{,}020 & 1{,}541 & 40{,}602 & 0{,}33968\\
+Muy grande & 7\,461 & 6\,905 & 1\,673 & 0{,}135 & 17{,}357 & 113{,}289 & 0{,}35054\\
+\bottomrule\end{tabular}\end{adjustbox}
+\end{table}
+\begin{table}[H]\centering\small
+\caption{Resultados por instancia: cobertura, demanda no satisfecha y costo. ICP LP = valor de la relajación lineal (cota superior).}\label{tab:inst1b}
+\begin{adjustbox}{max width=\textwidth}\begin{tabular}{lrrrrrr}\toprule
+Instancia & ICP \% & ICP LP \% & Cobertura global \% & Demanda total & No atendida & Costo\\\midrule
+Pequeña & 87{,}677 & 87{,}677 & 77{,}78 & 585 & 130 & 5\,640{,}00\\
+Conceptual & 88{,}139 & 88{,}148 & 79{,}70 & 1\,645 & 334 & 25\,535{,}40\\
+Mediana & 62{,}830 & 62{,}833 & 44{,}27 & 6\,714 & 3\,742 & 45\,699{,}08\\
+Grande & 66{,}032 & 66{,}033 & 46{,}18 & 26\,762 & 14\,402 & 107\,978{,}32\\
+Muy grande & 64{,}946 & 64{,}949 & 50{,}64 & 119\,579 & 59\,025 & 213\,368{,}37\\
+\bottomrule\end{tabular}\end{adjustbox}
+\end{table}
+\begin{table}[H]\centering\small
+\caption{Cobertura promedio por nivel de prioridad (\%) y observaciones.}\label{tab:inst2}
+\begin{adjustbox}{max width=\textwidth}\begin{tabular}{lrrrrrr}\toprule
+Instancia & Estado & Cob. Crítica \% & Cob. Alta \% & Cob. Media \% & Cob. Baja \% & Violaciones\\\midrule
+Pequeña & Óptimo & 100{,}00 & 100{,}00 & 63{,}60 & 12{,}50 & 0\\
+Conceptual & Óptimo & 100{,}00 & 90{,}30 & 35{,}80 & 42{,}40 & 0\\
+Mediana & Óptimo & 100{,}00 & 88{,}50 & 28{,}00 & 0{,}00 & 0\\
+Grande & Óptimo & 100{,}00 & 76{,}30 & 22{,}60 & 0{,}00 & 0\\
+Muy grande & Óptimo & 100{,}00 & 100{,}00 & 38{,}70 & 0{,}00 & 0\\
+\bottomrule\end{tabular}\end{adjustbox}
+\end{table}
+\textbf{Observaciones por instancia.}
+\begin{itemize}[nosep]
+\item \textbf{Pequeña:} la zona crítica y la alta quedan al 100\,\%; el albergue (baja) recibe poco porque además tiene capacidad de recepción de 600\,kg. El centro inactivo C3 no despacha y la ruta bloqueada C1$\to$Z3 no se usa.
+\item \textbf{Conceptual:} ver la sección siguiente.
+\item \textbf{Mediana y Grande:} oferta $\approx75\,\%$ de la demanda pero cobertura global $\approx45\,\%$: las capacidades de despacho y de rutas limitan más que el inventario. Las zonas de prioridad baja quedan en 0\,\% (efecto descrito en la Sección~\ref{sec:prioridades}).
+\item \textbf{Muy grande:} la fase 1 se resuelve en 17{,}4\,s y la fase 2 en 113{,}3\,s: minimizar el costo es claramente la parte más costosa. Con 7\,461 variables la solución sigue siendo cuestión de minutos en un computador personal.
+\end{itemize}

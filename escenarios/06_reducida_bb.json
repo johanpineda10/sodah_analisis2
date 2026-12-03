@@ -1,0 +1,106 @@
+{
+  "nombre": "Instancia reducida para Branch and Bound",
+  "descripcion": "1 centro, 2 zonas, 2 tipos de ayuda. Capacidades en kg hacen fraccionaria la relajación.",
+  "tipos": [
+    {
+      "id": "MERC",
+      "nombre": "Kit de mercado",
+      "unidad": "kit",
+      "peso_unitario": 3,
+      "indivisible": true,
+      "importancia": 1.0
+    },
+    {
+      "id": "AGUA",
+      "nombre": "Agua (bidón)",
+      "unidad": "bidón",
+      "peso_unitario": 2,
+      "indivisible": true,
+      "importancia": 1.0
+    }
+  ],
+  "prioridades": [
+    {
+      "nombre": "Crítica",
+      "peso": 4
+    },
+    {
+      "nombre": "Alta",
+      "peso": 3
+    },
+    {
+      "nombre": "Media",
+      "peso": 2
+    },
+    {
+      "nombre": "Baja",
+      "peso": 1
+    }
+  ],
+  "centros": [
+    {
+      "id": "C1",
+      "nombre": "Centro único",
+      "activo": true,
+      "capacidad_despacho": 17,
+      "inventario": {
+        "MERC": 4,
+        "AGUA": 5
+      },
+      "reserva_minima": {}
+    }
+  ],
+  "zonas": [
+    {
+      "id": "Z1",
+      "nombre": "Zona crítica",
+      "poblacion": 100,
+      "prioridad": "Crítica",
+      "demanda": {
+        "MERC": 3,
+        "AGUA": 3
+      },
+      "cobertura_minima": 0.0,
+      "capacidad_recepcion": null
+    },
+    {
+      "id": "Z2",
+      "nombre": "Zona media",
+      "poblacion": 80,
+      "prioridad": "Media",
+      "demanda": {
+        "MERC": 3,
+        "AGUA": 3
+      },
+      "cobertura_minima": 0.0,
+      "capacidad_recepcion": null
+    }
+  ],
+  "rutas": [
+    {
+      "centro": "C1",
+      "zona": "Z1",
+      "disponible": true,
+      "costo_unitario": 1.0,
+      "capacidad": 10,
+      "tipos_prohibidos": []
+    },
+    {
+      "centro": "C1",
+      "zona": "Z2",
+      "disponible": true,
+      "costo_unitario": 1.0,
+      "capacidad": 10,
+      "tipos_prohibidos": []
+    }
+  ],
+  "config": {
+    "metodo": "lexicografico",
+    "presupuesto_transporte": null,
+    "epsilon_costo": 0.001,
+    "solver": "HiGHS",
+    "tiempo_limite": 60,
+    "gap_relativo": 0.0001,
+    "relajar_integralidad": false
+  }
+}

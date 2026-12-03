@@ -1,0 +1,703 @@
+{
+  "nombre": "Instancia mediana (5 centros, 12 zonas, 5 ayudas)",
+  "descripcion": "Instancia generada: 5 centros, 12 zonas, 5 tipos de ayuda.",
+  "tipos": [
+    {
+      "id": "MERC",
+      "nombre": "Kit de mercado",
+      "unidad": "kit",
+      "peso_unitario": 12.0,
+      "indivisible": true,
+      "importancia": 1.0
+    },
+    {
+      "id": "AGUA",
+      "nombre": "Agua potable (bidón 20 L)",
+      "unidad": "bidón",
+      "peso_unitario": 20.0,
+      "indivisible": true,
+      "importancia": 1.5
+    },
+    {
+      "id": "ASEO",
+      "nombre": "Kit de aseo",
+      "unidad": "kit",
+      "peso_unitario": 3.0,
+      "indivisible": true,
+      "importancia": 1.0
+    },
+    {
+      "id": "COCI",
+      "nombre": "Kit de cocina",
+      "unidad": "kit",
+      "peso_unitario": 5.0,
+      "indivisible": true,
+      "importancia": 1.0
+    },
+    {
+      "id": "DESC",
+      "nombre": "Kit de descanso",
+      "unidad": "kit",
+      "peso_unitario": 6.0,
+      "indivisible": true,
+      "importancia": 1.0
+    }
+  ],
+  "prioridades": [
+    {
+      "nombre": "Crítica",
+      "peso": 4
+    },
+    {
+      "nombre": "Alta",
+      "peso": 3
+    },
+    {
+      "nombre": "Media",
+      "peso": 2
+    },
+    {
+      "nombre": "Baja",
+      "peso": 1
+    }
+  ],
+  "centros": [
+    {
+      "id": "C01",
+      "nombre": "Centro 1",
+      "activo": true,
+      "capacidad_despacho": 4792,
+      "inventario": {
+        "MERC": 119,
+        "AGUA": 73,
+        "ASEO": 422,
+        "COCI": 255,
+        "DESC": 284
+      },
+      "reserva_minima": {}
+    },
+    {
+      "id": "C02",
+      "nombre": "Centro 2",
+      "activo": true,
+      "capacidad_despacho": 4884,
+      "inventario": {
+        "AGUA": 118,
+        "COCI": 292,
+        "DESC": 272
+      },
+      "reserva_minima": {}
+    },
+    {
+      "id": "C03",
+      "nombre": "Centro 3",
+      "activo": true,
+      "capacidad_despacho": 4672,
+      "inventario": {
+        "MERC": 112,
+        "AGUA": 67,
+        "ASEO": 357,
+        "COCI": 268,
+        "DESC": 316
+      },
+      "reserva_minima": {}
+    },
+    {
+      "id": "C04",
+      "nombre": "Centro 4",
+      "activo": true,
+      "capacidad_despacho": 3048,
+      "inventario": {
+        "MERC": 75,
+        "AGUA": 58,
+        "ASEO": 359,
+        "DESC": 238
+      },
+      "reserva_minima": {}
+    },
+    {
+      "id": "C05",
+      "nombre": "Centro 5",
+      "activo": true,
+      "capacidad_despacho": 2838,
+      "inventario": {
+        "MERC": 45,
+        "AGUA": 51,
+        "ASEO": 256,
+        "COCI": 107,
+        "DESC": 138
+      },
+      "reserva_minima": {}
+    }
+  ],
+  "zonas": [
+    {
+      "id": "Z01",
+      "nombre": "Zona 1",
+      "poblacion": 1797,
+      "prioridad": "Media",
+      "demanda": {
+        "AGUA": 20,
+        "ASEO": 196,
+        "COCI": 74,
+        "DESC": 239
+      },
+      "cobertura_minima": 0.0,
+      "capacidad_recepcion": null
+    },
+    {
+      "id": "Z02",
+      "nombre": "Zona 2",
+      "poblacion": 2883,
+      "prioridad": "Media",
+      "demanda": {
+        "AGUA": 62,
+        "COCI": 426,
+        "DESC": 126
+      },
+      "cobertura_minima": 0.0,
+      "capacidad_recepcion": null
+    },
+    {
+      "id": "Z03",
+      "nombre": "Zona 3",
+      "poblacion": 782,
+      "prioridad": "Media",
+      "demanda": {
+        "MERC": 40,
+        "AGUA": 21,
+        "ASEO": 60,
+        "COCI": 85,
+        "DESC": 65
+      },
+      "cobertura_minima": 0.0,
+      "capacidad_recepcion": null
+    },
+    {
+      "id": "Z04",
+      "nombre": "Zona 4",
+      "poblacion": 2477,
+      "prioridad": "Media",
+      "demanda": {
+        "MERC": 115,
+        "AGUA": 45,
+        "ASEO": 522,
+        "COCI": 272,
+        "DESC": 310
+      },
+      "cobertura_minima": 0.0,
+      "capacidad_recepcion": null
+    },
+    {
+      "id": "Z05",
+      "nombre": "Zona 5",
+      "poblacion": 2138,
+      "prioridad": "Alta",
+      "demanda": {
+        "AGUA": 48,
+        "ASEO": 191,
+        "COCI": 82,
+        "DESC": 241
+      },
+      "cobertura_minima": 0.0,
+      "capacidad_recepcion": null
+    },
+    {
+      "id": "Z06",
+      "nombre": "Zona 6",
+      "poblacion": 2647,
+      "prioridad": "Baja",
+      "demanda": {
+        "MERC": 87,
+        "AGUA": 66,
+        "ASEO": 188,
+        "COCI": 184,
+        "DESC": 93
+      },
+      "cobertura_minima": 0.0,
+      "capacidad_recepcion": null
+    },
+    {
+      "id": "Z07",
+      "nombre": "Zona 7",
+      "poblacion": 1568,
+      "prioridad": "Media",
+      "demanda": {
+        "AGUA": 28,
+        "ASEO": 320,
+        "COCI": 149,
+        "DESC": 64
+      },
+      "cobertura_minima": 0.0,
+      "capacidad_recepcion": null
+    },
+    {
+      "id": "Z08",
+      "nombre": "Zona 8",
+      "poblacion": 541,
+      "prioridad": "Alta",
+      "demanda": {
+        "MERC": 30,
+        "AGUA": 21,
+        "ASEO": 50,
+        "COCI": 38,
+        "DESC": 41
+      },
+      "cobertura_minima": 0.0,
+      "capacidad_recepcion": null
+    },
+    {
+      "id": "Z09",
+      "nombre": "Zona 9",
+      "poblacion": 2553,
+      "prioridad": "Alta",
+      "demanda": {
+        "MERC": 86,
+        "AGUA": 103,
+        "ASEO": 242,
+        "COCI": 165,
+        "DESC": 238
+      },
+      "cobertura_minima": 0.0,
+      "capacidad_recepcion": null
+    },
+    {
+      "id": "Z10",
+      "nombre": "Zona 10",
+      "poblacion": 1376,
+      "prioridad": "Alta",
+      "demanda": {
+        "MERC": 60,
+        "AGUA": 26,
+        "ASEO": 339,
+        "DESC": 151
+      },
+      "cobertura_minima": 0.0,
+      "capacidad_recepcion": null
+    },
+    {
+      "id": "Z11",
+      "nombre": "Zona 11",
+      "poblacion": 2170,
+      "prioridad": "Baja",
+      "demanda": {
+        "MERC": 136,
+        "AGUA": 46,
+        "ASEO": 170,
+        "COCI": 90,
+        "DESC": 111
+      },
+      "cobertura_minima": 0.0,
+      "capacidad_recepcion": null
+    },
+    {
+      "id": "Z12",
+      "nombre": "Zona 12",
+      "poblacion": 964,
+      "prioridad": "Crítica",
+      "demanda": {
+        "MERC": 19,
+        "AGUA": 25,
+        "COCI": 41,
+        "DESC": 67
+      },
+      "cobertura_minima": 0.1,
+      "capacidad_recepcion": null
+    }
+  ],
+  "rutas": [
+    {
+      "centro": "C01",
+      "zona": "Z02",
+      "disponible": false,
+      "costo_unitario": 5.5,
+      "capacidad": 2089,
+      "tipos_prohibidos": []
+    },
+    {
+      "centro": "C01",
+      "zona": "Z03",
+      "disponible": true,
+      "costo_unitario": 1.16,
+      "capacidad": 1010,
+      "tipos_prohibidos": []
+    },
+    {
+      "centro": "C01",
+      "zona": "Z04",
+      "disponible": true,
+      "costo_unitario": 5.39,
+      "capacidad": 3959,
+      "tipos_prohibidos": []
+    },
+    {
+      "centro": "C01",
+      "zona": "Z05",
+      "disponible": false,
+      "costo_unitario": 5.7,
+      "capacidad": 2484,
+      "tipos_prohibidos": []
+    },
+    {
+      "centro": "C01",
+      "zona": "Z06",
+      "disponible": true,
+      "costo_unitario": 0.97,
+      "capacidad": 1742,
+      "tipos_prohibidos": []
+    },
+    {
+      "centro": "C01",
+      "zona": "Z08",
+      "disponible": true,
+      "costo_unitario": 3.06,
+      "capacidad": 947,
+      "tipos_prohibidos": []
+    },
+    {
+      "centro": "C01",
+      "zona": "Z09",
+      "disponible": true,
+      "costo_unitario": 3.11,
+      "capacidad": 5236,
+      "tipos_prohibidos": []
+    },
+    {
+      "centro": "C01",
+      "zona": "Z10",
+      "disponible": true,
+      "costo_unitario": 0.62,
+      "capacidad": 2466,
+      "tipos_prohibidos": []
+    },
+    {
+      "centro": "C01",
+      "zona": "Z11",
+      "disponible": false,
+      "costo_unitario": 4.62,
+      "capacidad": 1602,
+      "tipos_prohibidos": []
+    },
+    {
+      "centro": "C02",
+      "zona": "Z01",
+      "disponible": true,
+      "costo_unitario": 0.65,
+      "capacidad": 1194,
+      "tipos_prohibidos": []
+    },
+    {
+      "centro": "C02",
+      "zona": "Z02",
+      "disponible": true,
+      "costo_unitario": 2.29,
+      "capacidad": 2585,
+      "tipos_prohibidos": []
+    },
+    {
+      "centro": "C02",
+      "zona": "Z03",
+      "disponible": false,
+      "costo_unitario": 4.57,
+      "capacidad": 1589,
+      "tipos_prohibidos": []
+    },
+    {
+      "centro": "C02",
+      "zona": "Z04",
+      "disponible": true,
+      "costo_unitario": 3.34,
+      "capacidad": 5627,
+      "tipos_prohibidos": []
+    },
+    {
+      "centro": "C02",
+      "zona": "Z06",
+      "disponible": true,
+      "costo_unitario": 3.31,
+      "capacidad": 3629,
+      "tipos_prohibidos": []
+    },
+    {
+      "centro": "C02",
+      "zona": "Z07",
+      "disponible": true,
+      "costo_unitario": 4.77,
+      "capacidad": 1033,
+      "tipos_prohibidos": []
+    },
+    {
+      "centro": "C02",
+      "zona": "Z08",
+      "disponible": true,
+      "costo_unitario": 1.16,
+      "capacidad": 460,
+      "tipos_prohibidos": []
+    },
+    {
+      "centro": "C02",
+      "zona": "Z09",
+      "disponible": true,
+      "costo_unitario": 3.15,
+      "capacidad": 4650,
+      "tipos_prohibidos": []
+    },
+    {
+      "centro": "C02",
+      "zona": "Z11",
+      "disponible": true,
+      "costo_unitario": 0.73,
+      "capacidad": 1498,
+      "tipos_prohibidos": []
+    },
+    {
+      "centro": "C02",
+      "zona": "Z12",
+      "disponible": false,
+      "costo_unitario": 5.42,
+      "capacidad": 451,
+      "tipos_prohibidos": []
+    },
+    {
+      "centro": "C03",
+      "zona": "Z01",
+      "disponible": true,
+      "costo_unitario": 3.83,
+      "capacidad": 1172,
+      "tipos_prohibidos": []
+    },
+    {
+      "centro": "C03",
+      "zona": "Z02",
+      "disponible": true,
+      "costo_unitario": 4.94,
+      "capacidad": 2495,
+      "tipos_prohibidos": []
+    },
+    {
+      "centro": "C03",
+      "zona": "Z03",
+      "disponible": true,
+      "costo_unitario": 5.32,
+      "capacidad": 1623,
+      "tipos_prohibidos": []
+    },
+    {
+      "centro": "C03",
+      "zona": "Z06",
+      "disponible": true,
+      "costo_unitario": 2.79,
+      "capacidad": 2359,
+      "tipos_prohibidos": []
+    },
+    {
+      "centro": "C03",
+      "zona": "Z07",
+      "disponible": true,
+      "costo_unitario": 2.86,
+      "capacidad": 1133,
+      "tipos_prohibidos": []
+    },
+    {
+      "centro": "C03",
+      "zona": "Z08",
+      "disponible": true,
+      "costo_unitario": 4.77,
+      "capacidad": 1180,
+      "tipos_prohibidos": []
+    },
+    {
+      "centro": "C03",
+      "zona": "Z09",
+      "disponible": true,
+      "costo_unitario": 1.89,
+      "capacidad": 2321,
+      "tipos_prohibidos": []
+    },
+    {
+      "centro": "C03",
+      "zona": "Z10",
+      "disponible": true,
+      "costo_unitario": 1.02,
+      "capacidad": 2628,
+      "tipos_prohibidos": []
+    },
+    {
+      "centro": "C03",
+      "zona": "Z11",
+      "disponible": true,
+      "costo_unitario": 1.73,
+      "capacidad": 3024,
+      "tipos_prohibidos": []
+    },
+    {
+      "centro": "C04",
+      "zona": "Z01",
+      "disponible": true,
+      "costo_unitario": 2.46,
+      "capacidad": 992,
+      "tipos_prohibidos": []
+    },
+    {
+      "centro": "C04",
+      "zona": "Z02",
+      "disponible": true,
+      "costo_unitario": 3.02,
+      "capacidad": 2979,
+      "tipos_prohibidos": []
+    },
+    {
+      "centro": "C04",
+      "zona": "Z03",
+      "disponible": true,
+      "costo_unitario": 2.12,
+      "capacidad": 1661,
+      "tipos_prohibidos": []
+    },
+    {
+      "centro": "C04",
+      "zona": "Z04",
+      "disponible": true,
+      "costo_unitario": 1.76,
+      "capacidad": 5835,
+      "tipos_prohibidos": []
+    },
+    {
+      "centro": "C04",
+      "zona": "Z05",
+      "disponible": true,
+      "costo_unitario": 5.48,
+      "capacidad": 1386,
+      "tipos_prohibidos": []
+    },
+    {
+      "centro": "C04",
+      "zona": "Z06",
+      "disponible": true,
+      "costo_unitario": 5.17,
+      "capacidad": 3109,
+      "tipos_prohibidos": []
+    },
+    {
+      "centro": "C04",
+      "zona": "Z08",
+      "disponible": true,
+      "costo_unitario": 3.33,
+      "capacidad": 815,
+      "tipos_prohibidos": []
+    },
+    {
+      "centro": "C04",
+      "zona": "Z09",
+      "disponible": true,
+      "costo_unitario": 4.9,
+      "capacidad": 2489,
+      "tipos_prohibidos": []
+    },
+    {
+      "centro": "C04",
+      "zona": "Z11",
+      "disponible": false,
+      "costo_unitario": 0.99,
+      "capacidad": 1907,
+      "tipos_prohibidos": []
+    },
+    {
+      "centro": "C04",
+      "zona": "Z12",
+      "disponible": true,
+      "costo_unitario": 1.95,
+      "capacidad": 498,
+      "tipos_prohibidos": []
+    },
+    {
+      "centro": "C05",
+      "zona": "Z01",
+      "disponible": true,
+      "costo_unitario": 2.8,
+      "capacidad": 2371,
+      "tipos_prohibidos": []
+    },
+    {
+      "centro": "C05",
+      "zona": "Z02",
+      "disponible": false,
+      "costo_unitario": 4.4,
+      "capacidad": 3560,
+      "tipos_prohibidos": []
+    },
+    {
+      "centro": "C05",
+      "zona": "Z04",
+      "disponible": true,
+      "costo_unitario": 5.63,
+      "capacidad": 4785,
+      "tipos_prohibidos": []
+    },
+    {
+      "centro": "C05",
+      "zona": "Z05",
+      "disponible": true,
+      "costo_unitario": 2.95,
+      "capacidad": 2383,
+      "tipos_prohibidos": []
+    },
+    {
+      "centro": "C05",
+      "zona": "Z06",
+      "disponible": true,
+      "costo_unitario": 5.97,
+      "capacidad": 1419,
+      "tipos_prohibidos": []
+    },
+    {
+      "centro": "C05",
+      "zona": "Z07",
+      "disponible": true,
+      "costo_unitario": 5.88,
+      "capacidad": 1612,
+      "tipos_prohibidos": []
+    },
+    {
+      "centro": "C05",
+      "zona": "Z08",
+      "disponible": true,
+      "costo_unitario": 4.12,
+      "capacidad": 943,
+      "tipos_prohibidos": []
+    },
+    {
+      "centro": "C05",
+      "zona": "Z09",
+      "disponible": true,
+      "costo_unitario": 5.39,
+      "capacidad": 5356,
+      "tipos_prohibidos": []
+    },
+    {
+      "centro": "C05",
+      "zona": "Z10",
+      "disponible": true,
+      "costo_unitario": 1.76,
+      "capacidad": 1326,
+      "tipos_prohibidos": []
+    },
+    {
+      "centro": "C05",
+      "zona": "Z12",
+      "disponible": true,
+      "costo_unitario": 5.94,
+      "capacidad": 1187,
+      "tipos_prohibidos": []
+    }
+  ],
+  "config": {
+    "metodo": "lexicografico",
+    "presupuesto_transporte": null,
+    "epsilon_costo": 0.001,
+    "solver": "HiGHS",
+    "tiempo_limite": 120,
+    "gap_relativo": 0.0001,
+    "relajar_integralidad": false
+  }
+}

@@ -1,0 +1,14 @@
+\begin{table}[H]\centering\small
+\caption{HiGHS vs.\ CBC en la fase 1 (gap $10^{-4}$, límite 60\,s).}\label{tab:solvers}
+\begin{adjustbox}{max width=\textwidth}\begin{tabular}{lrrrr}\toprule
+Instancia & Solver & Tiempo fase 1 (s) & Probó optimalidad & ICP \%\\\midrule
+Pequeña & HiGHS & 0{,}007 & Sí & 87{,}6768\\
+Pequeña & CBC & 0{,}010 & Sí & 87{,}6768\\
+Conceptual & HiGHS & 0{,}030 & Sí & 88{,}1391\\
+Conceptual & CBC & 61{,}716 & No (límite 60 s) & 88{,}1391\\
+Mediana & HiGHS & 0{,}166 & Sí & 62{,}8301\\
+Mediana & CBC & 0{,}257 & Sí & 62{,}8301\\
+Grande & HiGHS & 1{,}731 & Sí & 66{,}0323\\
+Grande & CBC & 61{,}579 & No (límite 60 s) & 66{,}0259\\
+\bottomrule\end{tabular}\end{adjustbox}
+\end{table}

@@ -1,0 +1,9 @@
+Instancia,Método,ICP %,Costo,Tiempo total (s)
+Pequeña,lexicografico,87.6768,5640.0,0.013
+Pequeña,ponderado,87.6768,5640.0,0.004
+Conceptual,lexicografico,88.1391,25535.4,0.224
+Conceptual,ponderado,88.1391,25665.2,0.038
+Mediana,lexicografico,62.8301,45699.08,2.526
+Mediana,ponderado,62.8301,53503.35,0.096
+Grande,lexicografico,66.0323,107978.32,46.71
+Grande,ponderado,66.0304,146192.07,6.235

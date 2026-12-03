@@ -1,0 +1,249 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{babel}\babelprovide[import,main]{spanish}
+\usepackage{lmodern}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs,tabularx}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+\usepackage{tcolorbox}
+\setlength{\parskip}{0.4em}\setlength{\parindent}{0pt}\setlength{\emergencystretch}{3em}
+\newtcolorbox{idea}{colback=blue!4,colframe=blue!40!black,boxrule=0.5pt,arc=2pt,left=4pt,right=4pt,top=2pt,bottom=2pt}
+\newcommand{\Q}[1]{\par\medskip\textbf{\color{blue!50!black}P: #1}\par}
+\newcommand{\ICP}{\mathrm{ICP}}
+\title{\textbf{Guía de estudio para la sustentación}\\[3pt]\large Proyecto SODAH -- Distribución de ayudas humanitarias}
+\date{}
+\begin{document}
+\maketitle
+\tableofcontents
+
+\section{El proyecto en un minuto}
+\begin{idea}
+``Tenemos centros con inventario limitado y zonas con necesidades. Decidimos cuántas unidades de cada ayuda
+enviar de cada centro a cada zona. Como no alcanza para todo, maximizamos un \textbf{Índice de Cobertura
+Ponderada}: cada unidad entregada vale más si va a una zona de mayor prioridad. Respetamos inventarios,
+capacidades de despacho y de rutas, rutas bloqueadas y demandas. Los kits son indivisibles, así que es un
+\textbf{modelo lineal entero mixto}. Lo resolvemos en dos fases: primero la máxima cobertura, luego, sin
+perder cobertura, el mínimo costo de transporte. Todo lo construye automáticamente un programa con
+interfaz gráfica a partir de los datos.''
+\end{idea}
+
+\section{Hoja resumen del modelo (para el tablero)}
+\textbf{Conjuntos:} $C$ centros activos, $Z$ zonas, $K$ ayudas, $R$ rutas disponibles, $A$ arcos válidos
+$(c,z,k)$.
+
+\textbf{Variables:} $x_{czk}$ = unidades de $k$ de $c$ a $z$ (entera si $k$ es kit); $u_{zk}$ = demanda no
+atendida.
+
+\textbf{Objetivo (fase 1):} $\min \sum \tilde a_{zk}u_{zk}$, con $\tilde a_{zk}=\dfrac{w_z\beta_k}{N\,T_k}$
+$\Leftrightarrow \max \ICP=\sum\tilde a_{zk}x_{czk}$.
+
+\textbf{Fase 2:} $\min\sum c_{cz}p_kx_{czk}$ con $\sum\tilde a u\le V^*+\delta$.
+
+\begin{tabularx}{\textwidth}{lX}\toprule
+R1 & $\sum_z x_{czk}\le I_{ck}-S_{ck}$ \hfill (inventario y reserva)\\
+R2 & $\sum_{z,k}p_kx_{czk}\le D_c$ \hfill (despacho del centro, en kg)\\
+R3 & $\sum_k p_kx_{czk}\le U_{cz}$ \hfill (capacidad de la ruta)\\
+R4 & ruta bloqueada $\Rightarrow$ la variable no existe\\
+R5 & $\sum_c x_{czk}+u_{zk}=d_{zk}$ \hfill (atendido + no atendido = demanda)\\
+R6--9 & $x,u\ge0$; $x$ entera para kits\\
+A1 & $\sum_c x_{czk}\ge m_zd_{zk}$ \hfill (cobertura mínima)\\
+A2 & $\sum c_{cz}p_kx_{czk}\le B$ \hfill (presupuesto)\\
+A3 & $\sum_{c,k}p_kx_{czk}\le R_z$ \hfill (recepción de la zona)\\
+A4 & ayuda prohibida en ruta $\Rightarrow$ la variable no existe\\
+A6 & $\beta_k$ en el objetivo \hfill (prioridad por tipo de ayuda)\\\bottomrule
+\end{tabularx}
+
+\section{Cada pieza explicada ``con palabras''}
+\subsection{Variables}
+\begin{itemize}
+\item $x_{czk}$ es \emph{la decisión}: es lo que el coordinador de la emergencia necesita saber (``manda 46
+bidones de agua de Popayán a Mocoa''). Sólo se crea si la ruta existe, está habilitada, el centro está
+activo, la ayuda no está prohibida en esa ruta, hay inventario y hay demanda.
+\item $u_{zk}$ es \emph{lo que falta}. Existe para que el modelo pueda decir ``no alcanzó'' sin volverse
+infactible. Si la quitáramos y exigiéramos atender toda la demanda, con escasez el modelo sería infactible.
+\end{itemize}
+
+\subsection{La función objetivo, paso a paso}
+\begin{enumerate}
+\item Queremos cubrir lo más posible $\Rightarrow$ minimizar lo que falta ($u$).
+\item No todo lo que falta es igual de grave $\Rightarrow$ multiplicamos por el peso de la prioridad $w_z$ y
+la importancia del tipo $\beta_k$.
+\item Las ayudas se miden en unidades distintas (un kit vs.\ un bidón) $\Rightarrow$ dividimos por la demanda
+total del tipo $T_k$, así cada tipo cuenta como ``fracción atendida''. \textbf{Demostración rápida:} si
+cambio litros por bidones de 20\,L, $x$, $d$ y $T_k$ se dividen todos por 20 y $x/T_k$ no cambia.
+\item Dividimos por $N$ para que el resultado quede entre 0 y 1 (un porcentaje). No cambia las decisiones.
+\end{enumerate}
+\textbf{Por qué la prioridad funciona:} si muevo una unidad de una zona media ($w=2$) a una crítica ($w=4$)
+del mismo tipo, el objetivo sube $\propto (4-2)>0$. El óptimo nunca deja una unidad en la zona media si
+pudiera ir a la crítica que todavía necesita.
+
+\textbf{Por qué dos fases:} si sumáramos ``cobertura -- costo'' habría que inventar cuánto vale un peso de
+costo frente a una unidad de ayuda. Con el método lexicográfico la cobertura es intocable y el costo sólo
+desempata. En los experimentos el método ponderado logró la misma cobertura pero un costo mayor.
+
+\subsection{Restricciones: qué pasa si quito cada una}
+\begin{tabularx}{\textwidth}{lX}\toprule
+Si quito\ldots & \ldots el modelo podría\\\midrule
+R1 & enviar más kits de los que hay en bodega.\\
+R2 & despachar más carga de la que el centro puede cargar en camiones ese día.\\
+R3 & sobrecargar una ruta (un puente, una vía estrecha).\\
+R4 & usar una vía bloqueada.\\
+R5 & ``atender'' más de lo que la zona necesita (desperdicio) o perder la medición de lo no atendido.\\
+Integralidad & mandar 1{,}33 kits.\\
+A1 & dejar a una zona de baja prioridad en 0\,\% (efecto todo-o-nada).\\
+A2 & gastar más de lo que hay para fletes.\\\bottomrule
+\end{tabularx}
+
+\subsection{¿Por qué aparece el peso $p_k$?}
+Porque un camión o una ruta no tienen capacidad ``en kits'' sino en kg (o m$^3$). Si mezclo agua (20\,kg) y
+aseo (3\,kg) en el mismo despacho, tengo que sumarlos en la misma unidad. \textbf{Esto es lo que hace que
+el modelo necesite variables enteras}: si todo pesara igual, el problema sería un flujo en red y la
+relajación lineal ya daría enteros (matriz totalmente unimodular).
+
+\section{Preguntas probables y respuestas}
+\Q{¿Qué tipo de modelo es y por qué?}
+Programación lineal entera mixta. Lineal porque costos y capacidades son proporcionales/aditivos. Entera
+porque los kits son indivisibles. Mixta porque hay ayudas divisibles y porque $u$ es continua.
+
+\Q{¿Cuál es la función objetivo?}
+Minimizar la demanda insatisfecha ponderada $\sum\tilde a_{zk}u_{zk}$, que equivale a maximizar el ICP.
+Luego, en la fase 2, minimizar el costo sin perder cobertura.
+
+\Q{¿Cómo influyen las prioridades matemáticamente?}
+Como coeficientes del objetivo. Argumento de intercambio: mover una unidad a una zona de mayor peso
+aumenta el objetivo, así que en el óptimo las zonas prioritarias se atienden primero. Los valores importan
+cuando hay que repartir una capacidad compartida: con pesos 4 y 2, una unidad crítica vale dos medias.
+
+\Q{¿Cómo representan la demanda no atendida?}
+Con $u_{zk}\ge0$ en la igualdad $\sum_c x+u=d$. La parte atendida es $\sum_c x$ y la no atendida es $u$.
+
+\Q{¿Qué pasa si los recursos alcanzan para todo?}
+Todas las $u=0$, $\ICP=100\,\%$ y la fase 2 elige la distribución más barata. (Hay una prueba automática
+de esto.)
+
+\Q{¿Qué pasa si bloqueo una ruta?}
+La variable de esa ruta desaparece. La zona se abastece desde otros centros si hay rutas y capacidad; si
+no, su cobertura baja y sube su $u$. El costo puede subir porque se usan rutas más caras.
+
+\Q{¿Qué pasa si subo la prioridad de una zona?}
+Su coeficiente aumenta; el solver le traslada unidades desde zonas de menor peso siempre que las rutas y
+capacidades lo permitan. Puede bajar la cobertura de otras zonas. El ICP global puede cambiar porque
+cambia la ponderación.
+
+\Q{¿Qué pasa si exijo una cobertura mínima imposible?}
+El modelo es infactible. El software lo detecta, resuelve un modelo auxiliar con holguras y dice cuántas
+unidades faltan en cada zona y tipo.
+
+\Q{¿Qué pasa si pongo presupuesto 0?}
+No se puede enviar nada que cueste; si todas las rutas tienen costo $>0$, todo queda en $u$ e ICP $=0$
+(salvo que haya coberturas mínimas: entonces infactible).
+
+\Q{¿Qué es la relajación lineal y para qué sirve?}
+El mismo modelo quitando la integralidad. Su óptimo es una cota superior del ICP entero (en
+maximización). Se activa con una casilla en la interfaz. En nuestras instancias la brecha es de
+centésimas de punto.
+
+\Q{¿Qué hace el solver por dentro?}
+HiGHS/CBC usan branch-and-cut: resuelven la relajación con simplex, ramifican sobre variables
+fraccionarias, podan por cota/infactibilidad/integralidad, y agregan planos de corte y heurísticas. El
+``gap'' es la diferencia relativa entre la mejor solución y la mejor cota; paramos con $10^{-4}$.
+
+\Q{¿Por qué HiGHS y no CBC?}
+Los dos funcionan; en nuestras pruebas CBC encontraba la solución pero no lograba probar optimalidad en 60\,s
+en el escenario conceptual, y HiGHS lo hacía en menos de 1\,s. El sistema permite escoger.
+
+\Q{¿Por qué la fase 2 tarda más?}
+Porque fijar la cobertura óptima deja casi una igualdad con coeficientes heterogéneos: hay pocas soluciones
+enteras factibles y muchos empates de costo. Si se acaba el tiempo, se conserva la cobertura óptima y se
+avisa que el costo podría mejorar.
+
+\Q{¿Cuántas variables y restricciones tiene el modelo?}
+Variables $\le|C||Z||K|+|Z||K|$; restricciones $\le|C||K|+|C|+|R|+2|Z||K|+|Z|+1$. Crecen linealmente con
+$|C||Z||K|$. Escenario conceptual: 71 variables (51 enteras), 56 restricciones.
+
+\Q{¿Cómo se garantiza que el software es genérico?}
+Nada está fijo en el código: centros, zonas, tipos, prioridades y rutas son listas que vienen del archivo o
+de la interfaz. Se pueden crear tipos nuevos (hay una prueba que agrega ``CARPA'').
+
+\Q{¿Cómo validan los datos?}
+\texttt{validacion.py}: ids únicos, referencias existentes, valores no negativos, reserva $\le$ inventario,
+cobertura en $[0,1]$, prioridad existente, etc. Errores bloquean; advertencias (escasez, zonas sin rutas,
+cobertura mínima imposible) se muestran.
+
+\Q{¿Cómo saben que la solución es correcta?}
+\texttt{verificacion.py} recalcula cada restricción directamente con los datos, sin usar el modelo PuLP. En
+todas las instancias: cero violaciones. Además hay 18 pruebas automáticas.
+
+\Q{En el código el objetivo aparece dividido por $\tilde a_{\min}$. ¿Por qué?}
+Escalado numérico. En instancias grandes los coeficientes $\tilde a$ son del orden de $10^{-6}$, tan pequeños
+como las tolerancias del solver ($10^{-7}$), y HiGHS terminaba la relajación antes del óptimo (nos dio una
+``relajación'' peor que la solución entera, lo cual es imposible). Dividir el objetivo por una constante
+positiva no cambia el óptimo y deja el menor coeficiente en 1. Lo descubrimos en los experimentos.
+
+\Q{¿Qué limitaciones tiene el modelo?}
+Un solo periodo, sin tiempos de viaje, sin costos fijos, demanda conocida, y el efecto todo-o-nada en
+escasez fuerte (mitigado con cobertura mínima).
+
+\section{Branch and Bound: guion para el tablero}
+\begin{enumerate}
+\item \textbf{Formulación:} $\max 4a+4b+2c+2d$ s.a.\ $a+c\le4$, $b+d\le5$, $3a+2b+3c+2d\le17$,
+$3a+2b\le10$, $3c+2d\le10$, $0\le\cdot\le3$ enteras. ($a,b$: mercado y agua a Z1 crítica; $c,d$: a Z2 media.)
+\item \textbf{Relajación:} quitar ``enteras''. Llenar Z1 primero (vale 4): 3 bidones (6\,kg) + $4/3$ de
+mercado (4\,kg) = 10\,kg de ruta. Quedan 7\,kg y 2 bidones: $d=2$, $c=1$. $Z_{LP}=70/3=23{,}33$.
+\item \textbf{Fraccionaria:} $a=4/3$. Ramas: $a\le1$ y $a\ge2$.
+\item \textbf{N1 ($a\le1$):} $(1,3,4/3,2)$, $Z=22{,}67$ $\Rightarrow$ ramificar en $c$.
+\item \textbf{N3 ($c\le1$):} $(1,3,1,2)$, $Z=22$, \emph{entera} $\Rightarrow$ incumbente. Cota inferior 22.
+\item \textbf{N4 ($c\ge2$):} $Z=22\le22$ $\Rightarrow$ poda por cota.
+\item \textbf{N2 ($a\ge2$):} $(2,2,1/3,3)$, $Z=22{,}67$ $\Rightarrow$ ramificar; N5 y N6 dan 22 $\Rightarrow$ poda por cota.
+\item \textbf{Conclusión:} óptimo $Z=22$, brecha $23{,}33-22=1{,}33$. El software da $\ICP=61{,}11\,\%=22/36$:
+coincide. Su solución $(2,2,0,3)$ es un óptimo alterno (N5) con costo 16, igual que N3.
+\item \textbf{Extra que impresiona:} como los coeficientes son enteros, $Z$ entero; la cota $22{,}67$
+redondea a 22, así que N2 se podía podar apenas apareció la incumbente.
+\end{enumerate}
+\textbf{Tipos de poda:} por \emph{cota} (no puede mejorar la incumbente), por \emph{infactibilidad} (la
+relajación no tiene solución), por \emph{integralidad} (la relajación ya es entera).
+
+\textbf{Certificado dual de la raíz:} duales $2/3$ para ruta Z1, despacho, inventario de agua y la cota
+$b\le3$; valor dual $\frac23(10+17+5+3)=70/3$.
+
+\section{¿Dónde está cada cosa en el código?}
+\begin{tabularx}{\textwidth}{lX}\toprule
+Si preguntan por\ldots & Mostrar\\\midrule
+Variables & \texttt{modelo.py}, método \texttt{construir}, bloque ``variables''\\
+Función objetivo & \texttt{modelo.py}: \texttt{self.a}, \texttt{a\_norm}; \texttt{expr\_insatisf}\\
+Restricciones & \texttt{modelo.py}: bloques R1, R2, R3, R5, A1, A2, A3 (comentados)\\
+Dos fases & \texttt{solver.py}, función \texttt{resolver}\\
+Infactibilidad & \texttt{solver.py}, \texttt{diagnosticar\_infactibilidad}\\
+Validación & \texttt{validacion.py}\\
+Lectura de archivos & \texttt{datos.py}\\
+Indicadores & \texttt{resultados.py}, \texttt{interpretar}\\
+Branch and Bound & \texttt{bb.py} y pestaña ``Branch and Bound''\\\bottomrule
+\end{tabularx}
+
+\section{Demostración en vivo (orden sugerido)}
+\begin{enumerate}
+\item \texttt{python app.py} $\to$ Abrir \texttt{escenarios/02\_conceptual.json}. Recorrer pestañas 1--7.
+\item F5 (Optimizar). Mostrar tarjetas: estado, ICP, cobertura, costo. Gráfica por zona (color = prioridad).
+\item Pestaña ``Mensajes y modelo'': número de variables y restricciones por familia, tiempos, verificación.
+\item Cambio en vivo: en Rutas, bloquear POPA$\to$MOCOA; optimizar. ¡Ojo! Mocoa (crítica) baja de 100\,\% a 79\,\% y el ICP de 88{,}1\,\% a 85{,}2\,\%: las otras rutas hacia Mocoa no tienen capacidad para compensar, así que esa capacidad de Popayán se va a otras zonas. Buen ejemplo de que la prioridad no puede superar una restricción física.
+\item Cambio en vivo: en Zonas, subir Sibundoy a ``Crítica''; optimizar; su cobertura sube de 36\,\% a 96\,\% y Villagarzón (alta) baja a 42\,\%.
+\item Cobertura mínima 100\,\% en Sibundoy $\to$ \emph{infactible}; el diagnóstico dice que faltan 10 bidones de agua (sólo Pasto puede llevar agua allá y tiene 60 utilizables).
+\item Pestaña Branch and Bound con \texttt{06\_reducida\_bb.json}, escala 36.
+\item Si el docente trae un archivo: Abrir; si tiene errores, el mensaje dice exactamente qué corregir.
+\end{enumerate}
+
+\section{Glosario}
+\begin{description}[nosep]
+\item[Relajación lineal:] el MILP sin restricciones de integralidad. Da una cota.
+\item[Incumbente:] mejor solución entera encontrada hasta el momento.
+\item[Cota superior (max):] valor que ninguna solución del subárbol puede superar.
+\item[Gap:] $|\text{cota}-\text{incumbente}|/|\text{incumbente}|$.
+\item[Totalmente unimodular:] matriz cuyas submatrices cuadradas tienen determinante $0,\pm1$; garantiza LP con vértices enteros si los datos son enteros.
+\item[Lexicográfico:] optimizar un objetivo y, entre sus óptimos, otro.
+\item[Precio dual:] cuánto mejora el objetivo si se relaja una unidad una restricción.
+\end{description}
+\end{document}

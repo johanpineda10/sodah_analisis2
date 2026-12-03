@@ -1,0 +1,15 @@
+digraph G {
+  rankdir=TB; nodesep=0.3; ranksep=0.45;
+  node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=10, fillcolor="#eef3f9", color="#5a7393", width=2.2];
+  edge [color="#5a7393", arrowsize=0.7];
+  { rank=same; gui [label="Interfaz de usuario\ngui/ventana.py, gui/pestanas.py (PySide6) · resolver_cli.py", fillcolor="#e4ecf7"]; }
+  { rank=same; datos [label="Entrada\ndatos.py (JSON / Excel)"]; gen [label="generador.py\ninstancias aleatorias"]; }
+  dom [label="Dominio (lógica de negocio)\ndominio.py: Escenario, Centro, Zona,\nTipoAyuda, Ruta, Prioridad, Configuración", fillcolor="#fff4dc", color="#b08a3a"];
+  val [label="Validación\nvalidacion.py: errores / advertencias"];
+  mod [label="Construcción del modelo\nmodelo.py: conjuntos, parámetros,\nvariables, F.O., restricciones"];
+  { rank=same; sol [label="Ejecución del solver\nsolver.py: HiGHS / CBC\nfase 1 → fase 2"]; bb [label="Análisis B&B\nbb.py (didáctico)"]; }
+  { rank=same; res [label="Interpretación\nresultados.py: indicadores, tablas"]; ver [label="Verificación\nverificacion.py"]; }
+  gui -> datos [label=" cargar / guardar", fontsize=8]; datos -> dom; gen -> dom; dom -> val; val -> mod; mod -> sol; mod -> bb;
+  pres [label="Presentación de resultados\ngui/vistas.py: tarjetas, tablas, gráficas, árbol B&B", fillcolor="#e4ecf7"];
+  sol -> res; sol -> ver; res -> pres; ver -> pres; bb -> pres;
+}

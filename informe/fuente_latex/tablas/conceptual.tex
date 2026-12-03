@@ -1,0 +1,57 @@
+\begin{table}[H]\centering\small
+\caption{Escenario conceptual: cobertura por zona (total y por tipo de ayuda, \%).}\label{tab:conc1}
+\begin{adjustbox}{max width=\textwidth}\begin{tabular}{lrrrrrrrrrr}\toprule
+Zona & Prioridad & Población & Demanda (u) & Atendida (u) & No atendida (u) & Cobertura \% & AGUA & ASEO & INFA & MERC\\\midrule
+MOCOA & Crítica & 1\,800 & 540 & 540 & 0 & 100{,}00 & 100{,}00 & 100{,}00 & 100{,}00 & 100{,}00\\
+VILLA & Alta & 1\,200 & 360 & 296 & 64 & 82{,}22 & 85{,}00 & 100{,}00 & 100{,}00 & 59{,}17\\
+SIBUN & Media & 900 & 260 & 93 & 167 & 35{,}77 & 0{,}00 & 100{,}00 & 65{,}00 & 0{,}00\\
+TAMBO & Alta & 1\,000 & 315 & 310 & 5 & 98{,}41 & 94{,}44 & 100{,}00 & 100{,}00 & 100{,}00\\
+TIMBI & Baja & 600 & 170 & 72 & 98 & 42{,}35 & 20{,}00 & 96{,}00 & 20{,}00 & 20{,}00\\
+\bottomrule\end{tabular}\end{adjustbox}
+\end{table}
+\begin{table}[H]\centering\small
+\caption{Escenario conceptual: cobertura por tipo de ayuda.}\label{tab:conc2}
+\begin{adjustbox}{max width=\textwidth}\begin{tabular}{lrrrrrr}\toprule
+Ayuda & Nombre & Inventario total & Demanda & Atendida & No atendida & Cobertura \%\\\midrule
+MERC & Kit de mercado & 500 & 550 & 363 & 187 & 66{,}00\\
+AGUA & Agua potable (bidón 20 L) & 350 & 460 & 330 & 130 & 71{,}74\\
+ASEO & Kit de aseo & 550 & 500 & 498 & 2 & 99{,}60\\
+INFA & Kit primera infancia & 120 & 135 & 120 & 15 & 88{,}89\\
+\bottomrule\end{tabular}\end{adjustbox}
+\end{table}
+\begin{table}[H]\centering\small
+\caption{Escenario conceptual: despachos por centro (unidades), uso de capacidad y costo.}\label{tab:conc3}
+\begin{adjustbox}{max width=\textwidth}\begin{tabular}{lrrrrrrrr}\toprule
+Centro & Enviado MERC & Enviado AGUA & Enviado ASEO & Enviado INFA & Carga despachada & Capacidad despacho & Uso despacho \% & Costo\\\midrule
+CALI & 168 & 150 & 248 & 60 & 6\,000 & 6\,000 & 100{,}00 & 15\,039{,}60\\
+POPA & 95 & 120 & 100 & 40 & 4\,000 & 4\,000 & 100{,}00 & 5\,938{,}40\\
+PAST & 100 & 60 & 150 & 20 & 2\,930 & 3\,000 & 97{,}67 & 4\,557{,}40\\
+\bottomrule\end{tabular}\end{adjustbox}
+\end{table}
+\begin{table}[H]\centering\small
+\caption{Escenario conceptual: rutas utilizadas.}\label{tab:conc4}
+\begin{adjustbox}{max width=\textwidth}\begin{tabular}{lrrrrrr}\toprule
+Centro & Zona & Carga & Capacidad & Uso \% & Costo unitario & Costo\\\midrule
+CALI & MOCOA & 2\,202 & 2\,500 & 88{,}08 & 2{,}80 & 6\,165{,}60\\
+CALI & VILLA & 1\,998 & 2\,000 & 99{,}90 & 3{,}00 & 5\,994{,}00\\
+CALI & TAMBO & 1\,800 & 1\,800 & 100{,}00 & 1{,}60 & 2\,880{,}00\\
+POPA & MOCOA & 1\,844 & 2\,000 & 92{,}20 & 2{,}20 & 4\,056{,}80\\
+POPA & VILLA & 160 & 1\,500 & 10{,}67 & 2{,}40 & 384{,}00\\
+POPA & TAMBO & 1\,500 & 1\,500 & 100{,}00 & 0{,}80 & 1\,200{,}00\\
+POPA & TIMBI & 496 & 1\,000 & 49{,}60 & 0{,}60 & 297{,}60\\
+PAST & MOCOA & 1\,794 & 1\,800 & 99{,}67 & 1{,}50 & 2\,691{,}00\\
+PAST & VILLA & 844 & 1\,200 & 70{,}33 & 1{,}90 & 1\,603{,}60\\
+PAST & SIBUN & 292 & 1\,500 & 19{,}47 & 0{,}90 & 262{,}80\\
+\bottomrule\end{tabular}\end{adjustbox}
+\end{table}
+\begin{table}[H]\centering\small
+\caption{Escenario conceptual: inventario restante (unidades).}\label{tab:conc5}
+\begin{adjustbox}{max width=\textwidth}\begin{tabular}{lrrrr}\toprule
+Centro & AGUA & ASEO & INFA & MERC\\\midrule
+CALI & 0 & 52 & 0 & 82\\
+PAST & 20 & 0 & 0 & 0\\
+POPA & 0 & 0 & 0 & 55\\
+\bottomrule\end{tabular}\end{adjustbox}
+\end{table}
+
+Resumen: estado Óptimo; $\ICP=88.139\,\%$; cobertura global 79.7\,\%; demanda no atendida 334 unidades; costo total de transporte 25,535.40; 71 variables (51 enteras) y 56 restricciones (R1 Inventario: 12, R2 Despacho: 3, R3 Ruta: 13, R5 Demanda: 20, A1 Cobertura mínima: 8).

@@ -1,0 +1,9 @@
+pulp>=2.8,<4.0
+highspy>=1.7
+PySide6>=6.5
+matplotlib>=3.7
+pandas>=2.0
+openpyxl>=3.1
+scipy>=1.10
+numpy>=1.24
+pytest>=7.0
